@@ -6,43 +6,75 @@ public enum HistoryExport {
     /// spreadsheet-e shohoje filter kora jay.
     public static func csv(medications: [Medication], now: Date, calendar: Calendar) -> Data {
         let today = LocalDay(now, calendar: calendar)
-        let starts =
-            medications.flatMap { ($0.schedules ?? []).map(\.activeFrom) + ($0.logs ?? []).map(\.actedAt) }
-            .map { LocalDay($0, calendar: calendar) }
-            + medications.flatMap { ($0.logs ?? []).compactMap(\.key?.day) }
+        let logs: [DoseLog] = medications.flatMap { $0.logs ?? [] }
+        var rows: [Row] = []
 
-        var rows: [(date: Date, fields: [String])] = []
-        if let first = starts.min() {
-            let items = DoseItem.items(
+        if let first = firstDay(medications, logs: logs, calendar: calendar) {
+            let days = DoseItem.items(
                 from: first, through: today, medications: medications, now: now, calendar: calendar)
-            for item in items.values.joined() {
-                let log = item.medication.logs?.filter { $0.keyText == item.key.description }
-                    .max { $0.actedAt < $1.actedAt }
-                let status: String
-                switch item.status {
-                case .logged(let logged): status = logged.rawValue
-                case .missed: status = "missed"
-                case .due, .upcoming: continue
+            for items in days.values {
+                for item in items {
+                    if let row = row(for: item, calendar: calendar) { rows.append(row) }
                 }
-                rows.append((item.date, [
-                    item.key.day.description, item.key.time.description,
-                    log?.medicationName ?? item.medication.name, log?.strength ?? item.medication.strength,
-                    number(item.amount), status, log.map { stamp($0.actedAt, calendar) } ?? "",
-                ]))
             }
         }
-        for log in medications.flatMap({ $0.logs ?? [] }) where log.keyText == nil {
-            rows.append((log.actedAt, [
-                LocalDay(log.actedAt, calendar: calendar).description, "", log.medicationName, log.strength,
-                number(log.amount), "taken as needed", stamp(log.actedAt, calendar),
-            ]))
+        for log in logs where log.keyText == nil {
+            let day = LocalDay(log.actedAt, calendar: calendar)
+            rows.append(
+                Row(
+                    date: log.actedAt, day: day.description, time: "", medicine: log.medicationName,
+                    strength: log.strength, amount: log.amount, status: "taken as needed",
+                    recorded: stamp(log.actedAt, calendar)))
         }
-        rows.sort { ($0.date, $0.fields[2]) < ($1.date, $1.fields[2]) }
+        rows.sort { ($0.date, $0.medicine) < ($1.date, $1.medicine) }
 
         let header = ["Date", "Scheduled time", "Medicine", "Strength", "Amount", "Status", "Recorded at"]
-        let lines = ([header] + rows.map(\.fields)).map { $0.map(escape).joined(separator: ",") }
+        var lines: [String] = [header.joined(separator: ",")]
+        for row in rows { lines.append(row.fields.map(escape).joined(separator: ",")) }
         // BOM na thakle Excel-e Bangla naam bhange jay.
         return Data(("\u{FEFF}" + lines.joined(separator: "\r\n") + "\r\n").utf8)
+    }
+
+    private struct Row {
+        let date: Date
+        let day: String
+        let time: String
+        let medicine: String
+        let strength: String
+        let amount: Double
+        let status: String
+        let recorded: String
+
+        var fields: [String] { [day, time, medicine, strength, number(amount), status, recorded] }
+    }
+
+    private static func firstDay(_ medications: [Medication], logs: [DoseLog], calendar: Calendar) -> LocalDay? {
+        var days: [LocalDay] = []
+        for medication in medications {
+            for version in medication.schedules ?? [] {
+                days.append(LocalDay(version.activeFrom, calendar: calendar))
+            }
+        }
+        for log in logs {
+            days.append(log.key?.day ?? LocalDay(log.actedAt, calendar: calendar))
+        }
+        return days.min()
+    }
+
+    private static func row(for item: DoseItem, calendar: Calendar) -> Row? {
+        let status: String
+        switch item.status {
+        case .logged(let logged): status = logged.rawValue
+        case .missed: status = "missed"
+        case .due, .upcoming: return nil
+        }
+        let text = item.key.description
+        let log = item.medication.logs?.filter { $0.keyText == text }.max { $0.actedAt < $1.actedAt }
+        return Row(
+            date: item.date, day: item.key.day.description, time: item.key.time.description,
+            medicine: log?.medicationName ?? item.medication.name,
+            strength: log?.strength ?? item.medication.strength, amount: item.amount, status: status,
+            recorded: log.map { stamp($0.actedAt, calendar) } ?? "")
     }
 
     private static func stamp(_ date: Date, _ calendar: Calendar) -> String {
