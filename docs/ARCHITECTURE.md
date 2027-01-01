@@ -12,14 +12,14 @@ iOS medicine reminder app. Swift 6, SwiftUI, SwiftData. Backend nei, third-party
 | Flexible schedule, as-needed oshudh | Drug interaction check: bhul hole khoti, licensed data lagbe |
 | Reminder, Taken / Skip / Snooze | Nijer backend o account: on-device-ei kaj hoy |
 | History, adherence, refill alert | Android |
-| Widget, iCloud sync, Apple Watch (porer phase) | |
+| Widget, Siri, alarm | iCloud sync, Apple Watch (apatoto) |
 
 ## 2. Mul shiddhanto
 
 | Bishoy | Shiddhanto | Karon |
 |---|---|---|
 | Minimum OS | iOS 26 | AlarmKit ar HealthKit Medications API 26 theke; purono OS-er fallback code lagbe na |
-| Storage | SwiftData, app-er nijer container | App Group-e paid account lagbe. Widget-er age (ba prothom release-er age) database App Group-e sorate hobe |
+| Storage | SwiftData, App Group container-e | Widget eki database pore. Likhe shudhu app; ager jaygar database app prothombar khullei sore ashe |
 | UI pattern | View `@Query` diye pore, shob write `MedicationService` diye jay | Read-er jonno repository layer shudhu boilerplate. Write ek jaygay, karon protiti write-er por reminder replan korte hoy |
 | Modularity | Ekta local package, 5-ta target | Dependency-r dik compiler enforce kore |
 | Concurrency | Swift 6 language mode, service `@MainActor` | Data chhoto; background actor lagbe jodi profiling-e dhora pore |
@@ -30,7 +30,10 @@ iOS medicine reminder app. Swift 6, SwiftUI, SwiftData. Backend nei, third-party
 ```mermaid
 graph TD
   App[Pillora app] --> Features
-  Widget[PilloraWidgets, phase 3] --> Persistence
+  App --> Persistence
+  App --> Reminders
+  Widget[PilloraWidgets] --> Persistence
+  Widget --> Reminders
   Widget --> DesignSystem
   Features --> Reminders
   Features --> DesignSystem
@@ -50,7 +53,9 @@ graph TD
 Pillora/
 ├── Pillora.xcodeproj
 ├── App/                    # @main, dependency wiring
-├── Config/Info.plist       # background refresh
+├── Shared/                 # app ar widget duitar intent
+├── Widgets/                # home ar lock screen widget
+├── Config/                 # Info.plist, entitlements
 ├── PilloraKit/
 │   ├── Package.swift
 │   ├── Sources/{Domain,Persistence,Reminders,DesignSystem,Features}/
@@ -61,7 +66,7 @@ Pillora/
 
 ## 4. Data model
 
-**Medication**: `id`, `name`, `form`, `strength` (jemon "500 mg"), `notes`, `createdAt`, `archivedAt?`, `stockCount?`, `refillThreshold`
+**Medication**: `id`, `name`, `form`, `strength` (jemon "500 mg"), `notes`, `isCritical`, `createdAt`, `archivedAt?`, `stockCount?`, `stockCountedAt?`, `refillThreshold`
 
 **ScheduleVersion**: `medication`, `rule`, `times`, `amount`, `startDay`, `endDay?`, `activeFrom`, `activeUntil?`
 - `rule`: `daily` | `weekdays(Set)` | `everyNDays(n)` | `cycle(on, off)`
@@ -113,8 +118,15 @@ App launch o foreground, protiti write, notification action, time zone ba ghorir
 - Permission na dile Today screen-e sthayi warning o Settings-er link.
 - Database-er file protection `completeUntilFirstUserAuthentication`. Er cheye kora hole phone lock thaka obosthay "Taken" save hobe na.
 
-### AlarmKit (phase 3, opt-in)
-Shudhu user-er "khub joruri" mark kora oshudh-e. Ghono schedule-e alarm deri ba miss howar ekta [developer report](https://developer.apple.com/forums/thread/825427) ache, tai eta default na; age real device-e test.
+### AlarmKit (opt-in)
+Shudhu user-er "alarm-o bajbe" mark kora oshudh-e, ar notification-er **shathe**, bodole na: alarm fail korleo reminder thake. Ghono schedule-e alarm miss howar ekta [developer report](https://developer.apple.com/forums/thread/825427) ache, tai shobcheye kacher 16-ta matro. Time Sensitive na thakay Focus bhed korar eta-i upay.
+
+- Alarm-er "Stop" mane shudhu awaj bondho, dose log hoy na; "Taken" dile hoy.
+- Alarm nirdishto muhurte boshano, tai onno time zone-e gele app na khola porjonto purono shomoy-e bajbe. Notification-e ei somossha nei.
+- iOS 27 simulator-e permission dialog ashe na ([report](https://developer.apple.com/forums/thread/849449)), jachai real iPhone-e.
+
+### Widget ar Siri
+Widget ar alarm-er "Taken" `LiveActivityIntent`, tai app-er process-e chole: database-e ek jon-i likhe ar reminder shathe shathe update hoy. Lock screen widget-e oshudher naam nei. Siri diye porer dose jana ar ekhonkar dose log kora jay, duitai phone unlock thakle; log korar age nishchit kore.
 
 ## 6. Screen
 
@@ -135,7 +147,6 @@ Accessibility shuru theke: Dynamic Type, VoiceOver label, status shudhu rong diy
 
 - Shob data device-e. Analytics ba third-party SDK nei.
 - Log-e oshudher naam lekha jabe na.
-- iCloud sync opt-in, user-er private database-e.
 - Onboarding-e lekha thakbe: eta medical advice na, reminder fail korte pare.
 
 ## 8. Testing
@@ -158,7 +169,7 @@ Notification center-er protocol thakbe, karon test-e fake lagbe. Onno kono proto
 | 1. Core (MVP) | Domain, Persistence, reminder engine, Today, Medications, Onboarding | Section 8-er real device checklist pass |
 | 2. History | History, adherence, stock o refill alert, export | Schedule edit-er por purono history thik thake |
 | 3. Platform | Widget, Siri/App Intents, AlarmKit | Widget theke Taken dile app o reminder duitai update hoy |
-| 4. Sync | iCloud, Apple Watch, HealthKit theke import | Dui device-e Taken dile ekta log |
+| 4. Health | HealthKit theke oshudh import | Import kora oshudh-e reminder ashe, duibar import korle duplicate hoy na |
 
 Phase 1-er bhitor order: `Domain` + test, tarpor `Persistence`, `Reminders`, shesh-e UI. Shobcheye jhukir jinish age.
 
@@ -168,7 +179,7 @@ Phase 1-er bhitor order: `Domain` + test, tarpor `Persistence`, `Reminders`, she
 |---|---|
 | User onek din app na khulle reminder shesh | Budget, sentinel notification, action theke replan |
 | Time zone bodlale pending notification-er achoron | Trigger-e time zone na deya; phase 1-e real device-e jachai |
-| Dui device-e double reminder | Phase 4-e device proti reminder on/off |
+| Free account-e install 7 din por shesh, app khole na | 7 din-er moddhe Xcode theke abar Run; ekmatro bhorsha hishebe bebohar na |
 | HealthKit-e dose lekha jay kina nishchit na | Shudhu import dhora; phase 4-er age Apple docs jachai |
 | CI (`macos-26`, Xcode 26.6) ar local Xcode 27 alada | Dui iOS version-e test hoy; `swift-tools-version` 6.2-te rakha |
 
@@ -176,4 +187,4 @@ Phase 1-er bhitor order: `Domain` + test, tarpor `Persistence`, `Reminders`, she
 
 - Bundle ID: `com.azharcse14.pillora`
 - Minimum iOS 26, shudhu iPhone, portrait
-- Baki: paid Apple Developer account (Time Sensitive, App Group, iCloud o release-er jonno)
+- Paid Apple Developer account nei. Tai iCloud sync, Time Sensitive ar App Store bad; App Group ar HealthKit free account-eo chole ([Apple-er table](https://developer.apple.com/help/account/reference/supported-capabilities-ios/)). Apple Watch sync chara alada kaj, pore bhaba hobe
