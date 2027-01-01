@@ -12,6 +12,10 @@ extension Medication {
         set { formRaw = newValue.rawValue }
     }
 
+    public var isLowOnStock: Bool {
+        archivedAt == nil && stockCount.map { $0 <= refillThreshold } ?? false
+    }
+
     /// Shobcheye notun version. As-needed oshudh-e nil.
     public var latestSchedule: ScheduleVersion? {
         schedules?.max { $0.activeFrom < $1.activeFrom }

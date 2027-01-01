@@ -71,4 +71,11 @@ struct DoseScheduleTests {
         #expect(DoseStatus(date: date, log: nil, now: date + DoseStatus.dueWindow) == .missed)
         #expect(DoseStatus(date: date, log: .taken, now: date - 1) == .logged(.taken))
     }
+
+    @Test func adherenceIgnoresOpenDoses() {
+        let a = Adherence([.logged(.taken), .logged(.taken), .logged(.skipped), .missed, .due, .upcoming])
+        #expect(a.total == 4)
+        #expect(a.rate == 0.5)
+        #expect(Adherence([.due, .upcoming]).rate == nil)
+    }
 }

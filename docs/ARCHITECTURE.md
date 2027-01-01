@@ -61,13 +61,13 @@ Pillora/
 
 ## 4. Data model
 
-**Medication**: `id`, `name`, `form`, `strength` (jemon "500 mg"), `notes`, `createdAt`, `archivedAt?`. Stock phase 2-te jog hobe
+**Medication**: `id`, `name`, `form`, `strength` (jemon "500 mg"), `notes`, `createdAt`, `archivedAt?`, `stockCount?`, `refillThreshold`
 
 **ScheduleVersion**: `medication`, `rule`, `times`, `amount`, `startDay`, `endDay?`, `activeFrom`, `activeUntil?`
 - `rule`: `daily` | `weekdays(Set)` | `everyNDays(n)` | `cycle(on, off)`
 - As-needed oshudh-er kono Schedule thake na.
 
-**DoseLog**: `medication`, `key?`, `status: taken | skipped`, `actedAt`, `amount`, ar naam/strength-er snapshot
+**DoseLog**: `medication`, `key?`, `status: taken | skipped`, `actedAt`, `amount`, `stockDeducted`, ar naam/strength-er snapshot
 
 Niyom:
 1. **Occurrence store hoy na.** Schedule theke hishab hoy. Store korle schedule edit-er por purono row poriskar korar jhamela thake.
@@ -92,6 +92,7 @@ iOS app proti 64-ta pending local notification request rakhe ([Apple DTS](https:
 - Eki minute-er shob oshudh **ekta** notification-e group hobe.
 - Shobcheye kacher reminder age, mot budget 60. Dine 4-ta alada shomoy hole proy 15 din cover hoy; follow-up on thakle kom.
 - Snooze kokhono bad pore na: 3-tar beshi hole reminder-er budget kome.
+- Stock kome gele din-e ekbar, shokal 10-tay, refill alert (ekta slot). Refill korle bondho.
 - Shesh slot-e ekta "Pillora kholo, noile reminder bondho hoye jabe" notification, plan-er shesh reminder-er ek din age.
 
 Repeating trigger bebohar korbo na: ete ajker dose age kheye felleo reminder ashe, ar `everyNDays` / `cycle` prokash kora jay na.
@@ -126,6 +127,8 @@ Shudhu user-er "khub joruri" mark kora oshudh-e. Ghono schedule-e alarm deri ba 
 
 Adherence = taken / (taken + skipped + missed). Bhobisshoter dose ar as-needed bad.
 
+Export: CSV, daktar-ke dekhanor jonno. Stock: Taken dile kome, Undo dile thik je-tuku kome chilo ferot.
+
 Accessibility shuru theke: Dynamic Type, VoiceOver label, status shudhu rong diye bojhano na. Text String Catalog-e, English ar Bangla.
 
 ## 7. Privacy
@@ -140,7 +143,7 @@ Accessibility shuru theke: Dynamic Type, VoiceOver label, status shudhu rong diy
 | Level | Ki |
 |---|---|
 | Domain (Swift Testing) | Protiti rule, mash/bochhor-er shesh, leap day, DST duidik, time zone bodol, schedule version, budget o grouping |
-| Persistence | In-memory container, mapping, protiti schema migration |
+| Persistence | In-memory container, mapping, disk theke abar khola, schedule edit-er por history |
 | Reminders | Fake notification center: diff, duplicate Taken, snooze, permission nei |
 | UI | Ekta mul flow: oshudh add, Today-te dekha, Taken |
 | Real device | Lock, Focus, reboot, force-quit, time zone bodol; protiti release-er age |

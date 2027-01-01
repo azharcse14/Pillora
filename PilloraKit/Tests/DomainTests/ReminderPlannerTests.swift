@@ -105,4 +105,20 @@ struct ReminderPlannerTests {
     @Test func nothingToPlan() {
         #expect(plan([]).isEmpty)
     }
+
+    @Test func refillIsNextMorningAndFitsTheLimit() throws {
+        func refill(_ now: String) -> Date? {
+            ReminderPlanner.plan(
+                schedules: [schedule(times: (6..<22).map { time($0) })], logged: [],
+                snoozes: [Snooze(date: at(now) + 60, keys: [key(UUID(), 6)])], followUps: true,
+                refillNeeded: true, now: at(now), calendar: dhaka
+            ).reduce(into: (count: 0, date: Date?.none)) { result, item in
+                result.count += 1
+                if item.kind == .refill { result.date = item.date }
+                #expect(result.count <= ReminderPlanner.systemLimit)
+            }.date
+        }
+        #expect(refill("2026-06-10T09:00:00+06:00") == at("2026-06-10T10:00:00+06:00"))
+        #expect(refill("2026-06-10T10:00:00+06:00") == at("2026-06-11T10:00:00+06:00"))
+    }
 }

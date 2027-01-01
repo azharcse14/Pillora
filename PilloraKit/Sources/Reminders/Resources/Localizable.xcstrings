@@ -118,6 +118,28 @@
           }
         }
       }
+    },
+    "Your medicine is running low": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "আপনার ওষুধ শেষ হয়ে আসছে"
+          }
+        }
+      }
+    },
+    "Open Pillora to see what to refill.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "কোনটি কিনতে হবে দেখতে Pillora খুলুন।"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

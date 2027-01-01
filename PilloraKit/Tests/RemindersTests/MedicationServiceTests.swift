@@ -198,4 +198,66 @@ struct MedicationServiceTests {
         #expect(client.requests.isEmpty)
         #expect(try logs().isEmpty)
     }
+
+    private func stocked(_ count: Double, threshold: Double = 5) -> MedicationDraft {
+        var draft = draft()
+        draft.stock = StockDraft(count: count, threshold: threshold)
+        return draft
+    }
+
+    @Test func stockFollowsTakenSkippedAndUndo() async throws {
+        let m = try await service.add(stocked(10))
+        try await service.log([key(m, 8)], as: .taken)
+        try await service.log([key(m, 8)], as: .taken)
+        #expect(m.stockCount == 9)
+        try await service.log([key(m, 8)], as: .skipped)
+        #expect(m.stockCount == 10)
+        try await service.log([key(m, 8)], as: .taken)
+        try await service.undo(key(m, 8))
+        #expect(m.stockCount == 10)
+        try await service.logAsNeeded(m, amount: 0.5)
+        #expect(m.stockCount == 9.5)
+        try await service.delete(try #require(try logs().first))
+        #expect(m.stockCount == 10)
+    }
+
+    @Test func undoOfDoseTakenBeforeCountingDoesNotAddStock() async throws {
+        let m = try await service.add(draft())
+        try await service.log([key(m, 8)], as: .taken)
+        try await service.update(m, with: stocked(10))
+        try await service.undo(key(m, 8))
+        #expect(m.stockCount == 10)
+    }
+
+    @Test func lowStockRemindsUntilRefilled() async throws {
+        let m = try await service.add(stocked(6))
+        #expect(!client.requests.values.contains { $0.kind == .refill })
+        try await service.log([key(m, 8)], as: .taken)
+        let refill = try #require(client.requests.values.first { $0.kind == .refill })
+        #expect(!(refill.title + refill.body).contains("Napa"))
+        try await service.refill(m, adding: 30)
+        #expect(m.stockCount == 35)
+        #expect(!client.requests.values.contains { $0.kind == .refill })
+    }
+
+    @Test func refillStartsFromZeroWhenCountWentNegative() async throws {
+        let m = try await service.add(stocked(0))
+        try await service.log([key(m, 8)], as: .taken)
+        #expect(m.stockCount == -1)
+        try await service.refill(m, adding: 30)
+        #expect(m.stockCount == 30)
+    }
+
+    @Test func invalidStockIsRejected() {
+        #expect(stocked(-1).problems == [.invalidStock])
+        #expect(stocked(.nan).problems == [.invalidStock])
+    }
+
+    @Test func lateLogKeepsGivenTime() async throws {
+        let m = try await service.add(draft())
+        let when = try date("2026-06-10T08:00:00+06:00")
+        clock.now = try date("2026-06-11T09:00:00+06:00")
+        try await service.log([key(m, 8)], as: .taken, at: when)
+        #expect(try logs().first?.actedAt == when)
+    }
 }

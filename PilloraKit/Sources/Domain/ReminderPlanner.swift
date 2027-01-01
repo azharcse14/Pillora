@@ -15,6 +15,8 @@ public struct PlannedNotification: Hashable, Sendable {
         case reminder, followUp, snooze
         /// "App kholo, noile reminder bondho hoye jabe"
         case runningOut
+        /// Oshudh phuriye ashche
+        case refill
     }
 
     public let kind: Kind
@@ -29,25 +31,27 @@ public struct PlannedNotification: Hashable, Sendable {
 }
 
 public enum ReminderPlanner {
-    /// iOS-er shima 64. Ekta `runningOut`-er jonno, baki kichu slot snooze-er jonno faka.
+    /// iOS-er shima 64. `runningOut` ar `refill`-er jonno duita, baki kichu slot snooze-er jonno faka.
     public static let systemLimit = 64
     static let reminderBudget = 60
+    static let reservedSlots = 2
+    static let refillTime = TimeOfDay(hour: 10, minute: 0)!
     static let horizonDays = 366
     public static let followUpDelay: TimeInterval = 15 * 60
     public static let snoozeDelay: TimeInterval = 10 * 60
 
     public static func plan(
         schedules: [DoseSchedule], logged: Set<DoseKey>, snoozes: [Snooze] = [],
-        followUps: Bool, now: Date, calendar: Calendar
+        followUps: Bool, refillNeeded: Bool = false, now: Date, calendar: Calendar
     ) -> [PlannedNotification] {
-        // Prothom 63-tar beshi snooze bastobe hoy na, kintu shima kokhono parano jabe na.
+        // Eto beshi snooze bastobe hoy na, kintu shima kokhono parano jabe na.
         let activeSnoozes = snoozes
             .map { Snooze(date: $0.date, keys: $0.keys.filter { !logged.contains($0) }) }
             .filter { $0.date > now && !$0.keys.isEmpty }
             .sorted { $0.date < $1.date }
-            .prefix(systemLimit - 1)
+            .prefix(systemLimit - reservedSlots)
         let snoozedKeys = Set(activeSnoozes.flatMap(\.keys))
-        let budget = min(reminderBudget, systemLimit - 1 - activeSnoozes.count)
+        let budget = min(reminderBudget, systemLimit - reservedSlots - activeSnoozes.count)
 
         var reminders: [PlannedNotification] = []
         // Gotokal theke, karon 23:50-er follow-up porer din-e pore.
@@ -76,6 +80,14 @@ public enum ReminderPlanner {
         if reminders.count > budget, let last = kept.last {
             let dayBefore = calendar.date(byAdding: .day, value: -1, to: last.date)!
             plan.append(.init(kind: .runningOut, date: dayBefore > now ? dayBefore : last.date, keys: []))
+        }
+        // Refill na kora porjonto din-e ekbar, porer shokal 10-tay.
+        if refillNeeded {
+            let today = LocalDay(now, calendar: calendar)
+            let next = [today, today.adding(days: 1)]
+                .compactMap { refillTime.date(on: $0.noon(in: calendar), calendar: calendar) }
+                .first { $0 > now }
+            if let next { plan.append(.init(kind: .refill, date: next, keys: [])) }
         }
         return plan.sorted { ($0.date, $0.kind.rawValue) < ($1.date, $1.kind.rawValue) }
     }

@@ -49,6 +49,7 @@ public final class MedicationService {
             notes: draft.notes, createdAt: now())
         try await commit {
             context.insert(medication)
+            apply(draft.stock, to: medication)
             if let schedule = draft.schedule { try start(schedule, for: medication, at: now()) }
         }
         return medication
@@ -61,6 +62,7 @@ public final class MedicationService {
             medication.strength = trimmed(draft.strength)
             medication.form = draft.form
             medication.notes = draft.notes
+            apply(draft.stock, to: medication)
             let current = medication.currentSchedule
             // Shudhu naam bodlale notun version lage na.
             guard try current.map({ ScheduleDraft(try $0.domain()) }) != draft.schedule else { return }
@@ -89,6 +91,12 @@ public final class MedicationService {
         }
     }
 
+    /// Notun kena oshudh jog. Hishab rinattok hoye thakle 0 theke shuru.
+    public func refill(_ medication: Medication, adding amount: Double) async throws {
+        guard amount.isFinite, amount > 0 else { return }
+        try await commit { medication.stockCount = max(0, medication.stockCount ?? 0) + amount }
+    }
+
     public func deleteEverything() async throws {
         try await commit {
             for medication in try context.fetch(FetchDescriptor<Medication>()) { context.delete(medication) }
@@ -97,21 +105,25 @@ public final class MedicationService {
 
     // MARK: Dose
 
-    public func log(_ keys: [DoseKey], as status: LogStatus) async throws {
+    /// `date` dile purono din-er dose pore likha jay, noile ekhon.
+    public func log(_ keys: [DoseKey], as status: LogStatus, at date: Date? = nil) async throws {
         try await commit {
             let medications = try context.fetch(FetchDescriptor<Medication>())
             for key in Set(keys) {
                 guard let medication = medications.first(where: { $0.id == key.medicationID }) else { continue }
                 let existing = medication.logs?.filter { $0.keyText == key.description } ?? []
                 if let first = existing.first {
+                    returnStock(of: first)
                     first.status = status
-                    first.actedAt = now()
-                    existing.dropFirst().forEach(context.delete)
+                    first.actedAt = date ?? now()
+                    deductStock(for: first)
+                    existing.dropFirst().forEach(remove)
                 } else {
-                    context.insert(
-                        DoseLog(
-                            medication: medication, key: key, status: status, actedAt: now(),
-                            amount: amount(of: key, for: medication)))
+                    let log = DoseLog(
+                        medication: medication, key: key, status: status, actedAt: date ?? now(),
+                        amount: amount(of: key, for: medication))
+                    context.insert(log)
+                    deductStock(for: log)
                 }
             }
         }
@@ -121,26 +133,27 @@ public final class MedicationService {
         let text: String? = key.description
         try await commit {
             try context.fetch(FetchDescriptor<DoseLog>(predicate: #Predicate { $0.keyText == text }))
-                .forEach(context.delete)
+                .forEach(remove)
         }
     }
 
     public func logAsNeeded(_ medication: Medication, amount: Double = 1) async throws {
         try await commit {
-            context.insert(
-                DoseLog(medication: medication, key: nil, status: .taken, actedAt: now(), amount: amount))
+            let log = DoseLog(medication: medication, key: nil, status: .taken, actedAt: now(), amount: amount)
+            context.insert(log)
+            deductStock(for: log)
         }
     }
 
     public func delete(_ log: DoseLog) async throws {
-        try await commit { context.delete(log) }
+        try await commit { remove(log) }
     }
 
     public func snooze(_ keys: [DoseKey]) async throws {
         guard !keys.isEmpty else { return }
         let plan = PlannedNotification(
             kind: .snooze, date: now().addingTimeInterval(ReminderPlanner.snoozeDelay), keys: keys)
-        try await client.add(request(for: plan, names: try names()))
+        try await client.add(request(for: plan, names: try names(), lowStock: []))
         await refresh()
     }
 
@@ -188,6 +201,7 @@ public final class MedicationService {
         for version in medications.filter({ $0.archivedAt == nil }).flatMap({ $0.schedules ?? [] }) {
             do { schedules.append(try version.domain()) } catch { foundCorrupt = true }
         }
+        let lowStock = medications.filter(\.isLowOnStock).map(\.name).sorted()
         // Reminder shudhu gotokal theke shamner din dekhe, tai purono log lage na.
         let cutoff = now().addingTimeInterval(-7 * 86_400)
         let logged = Set(
@@ -200,8 +214,9 @@ public final class MedicationService {
         let names = try names()
         let wanted = ReminderPlanner.plan(
             schedules: schedules, logged: logged, snoozes: snoozes,
-            followUps: defaults.bool(forKey: ReminderDefaults.followUps), now: now(), calendar: calendar()
-        ).map { request(for: $0, names: names) }
+            followUps: defaults.bool(forKey: ReminderDefaults.followUps), refillNeeded: !lowStock.isEmpty,
+            now: now(), calendar: calendar()
+        ).map { request(for: $0, names: names, lowStock: lowStock) }
 
         let pendingSet = Set(pending)
         let wantedIDs = Set(wanted.map(\.id))
@@ -217,9 +232,12 @@ public final class MedicationService {
         if foundCorrupt { throw CorruptScheduleError() }
     }
 
-    private func request(for plan: PlannedNotification, names: [UUID: String]) -> ReminderRequest {
+    private func request(
+        for plan: PlannedNotification, names: [UUID: String], lowStock: [String]
+    ) -> ReminderRequest {
         let text = ReminderText.make(
-            for: plan, names: names, showNames: defaults.bool(forKey: ReminderDefaults.showNames))
+            for: plan, names: names, lowStock: lowStock,
+            showNames: defaults.bool(forKey: ReminderDefaults.showNames))
         // iOS second porjonto rakhe, tulonar jonno ekhanei bhognangsho bad.
         let date = Date(timeIntervalSince1970: plan.date.timeIntervalSince1970.rounded(.down))
         return ReminderRequest(
@@ -246,6 +264,27 @@ public final class MedicationService {
             medicationID: medication.id, rule: draft.rule, times: draft.times, amount: draft.amount,
             startDay: draft.startDay, endDay: draft.endDay, activeFrom: date)
         context.insert(try ScheduleVersion(schedule, medication: medication))
+    }
+
+    private func apply(_ stock: StockDraft?, to medication: Medication) {
+        medication.stockCount = stock?.count
+        medication.refillThreshold = stock?.threshold ?? 0
+    }
+
+    private func deductStock(for log: DoseLog) {
+        guard log.status == .taken, let stock = log.medication?.stockCount else { return }
+        log.medication?.stockCount = stock - log.amount
+        log.stockDeducted = log.amount
+    }
+
+    private func returnStock(of log: DoseLog) {
+        if let stock = log.medication?.stockCount { log.medication?.stockCount = stock + log.stockDeducted }
+        log.stockDeducted = 0
+    }
+
+    private func remove(_ log: DoseLog) {
+        returnStock(of: log)
+        context.delete(log)
     }
 
     private func validate(_ draft: MedicationDraft) throws {

@@ -27,10 +27,20 @@ public struct ScheduleDraft: Hashable, Sendable {
     }
 }
 
+public struct StockDraft: Hashable, Sendable {
+    public var count: Double
+    public var threshold: Double
+
+    public init(count: Double, threshold: Double) {
+        self.count = count
+        self.threshold = threshold
+    }
+}
+
 /// Add/edit form-er data.
 public struct MedicationDraft: Hashable, Sendable {
     public enum Problem: Hashable, Sendable {
-        case emptyName, noTimes, invalidRule, invalidAmount, endsBeforeStart
+        case emptyName, noTimes, invalidRule, invalidAmount, endsBeforeStart, invalidStock
     }
 
     public var name: String
@@ -39,23 +49,29 @@ public struct MedicationDraft: Hashable, Sendable {
     public var notes: String
     /// nil mane as-needed
     public var schedule: ScheduleDraft?
+    /// nil mane stock gona hobe na
+    public var stock: StockDraft?
 
     public init(
         name: String = "", strength: String = "", form: MedicationForm = .tablet, notes: String = "",
-        schedule: ScheduleDraft?
+        schedule: ScheduleDraft?, stock: StockDraft? = nil
     ) {
         self.name = name
         self.strength = strength
         self.form = form
         self.notes = notes
         self.schedule = schedule
+        self.stock = stock
     }
 
     public init(_ medication: Medication) throws {
         self.init(
             name: medication.name, strength: medication.strength, form: medication.form,
             notes: medication.notes,
-            schedule: try medication.currentSchedule.map { ScheduleDraft(try $0.domain()) })
+            schedule: try medication.currentSchedule.map { ScheduleDraft(try $0.domain()) },
+            stock: medication.stockCount.map {
+                StockDraft(count: max(0, $0), threshold: medication.refillThreshold)
+            })
     }
 
     public var problems: Set<Problem> {
@@ -67,6 +83,9 @@ public struct MedicationDraft: Hashable, Sendable {
             if !(schedule.amount.isFinite && schedule.amount > 0) { found.insert(.invalidAmount) }
             if let end = schedule.endDay, end < schedule.startDay { found.insert(.endsBeforeStart) }
         }
+        if let stock,
+            ![stock.count, stock.threshold].allSatisfy({ $0.isFinite && $0 >= 0 })
+        { found.insert(.invalidStock) }
         return found
     }
 }

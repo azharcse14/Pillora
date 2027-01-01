@@ -39,7 +39,7 @@ struct MappingTests {
         let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).store")
         func open() throws -> ModelContainer {
             try ModelContainer(
-                for: Schema(versionedSchema: SchemaV1.self), migrationPlan: Store.Migrations.self,
+                for: Schema(versionedSchema: SchemaV1.self),
                 configurations: ModelConfiguration(url: url, cloudKitDatabase: .none))
         }
         do {
