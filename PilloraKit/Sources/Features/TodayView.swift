@@ -11,6 +11,7 @@ struct TodayView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Query(sort: \Medication.name) private var medications: [Medication]
     @State private var editor: EditorTarget?
+    @State private var refilling: Medication?
     @State private var failed = false
 
     var body: some View {
@@ -22,6 +23,7 @@ struct TodayView: View {
             .navigationTitle(loc("Today"))
         }
         .sheet(item: $editor) { MedicationEditor(target: $0) }
+        .sheet(item: $refilling) { RefillSheet(medication: $0) }
         .saveErrorAlert($failed)
     }
 
@@ -34,6 +36,7 @@ struct TodayView: View {
 
         return List {
             warnings
+            lowStockSection
             if !hasMedicines && items.isEmpty && extraLogs.isEmpty {
                 noMedicines
             } else if items.isEmpty {
@@ -125,6 +128,28 @@ struct TodayView: View {
         }
     }
 
+    @ViewBuilder private var lowStockSection: some View {
+        let low = medications.filter(\.isLowOnStock)
+        if !low.isEmpty {
+            Section(loc("Running low")) {
+                ForEach(low) { medication in
+                    VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(medication.name).font(.headline)
+                            warning(medication.stockLeftText ?? "")
+                        }
+                        .accessibilityElement(children: .combine)
+                        Button(loc("Refill")) { refilling = medication }
+                            .buttonStyle(.bordered)
+                            .controlSize(.large)
+                            .accessibilityLabel(loc("Refill \(medication.name)"))
+                    }
+                    .padding(.vertical, 4)
+                }
+            }
+        }
+    }
+
     private func warning(_ text: String) -> some View {
         Label {
             Text(text)
@@ -144,7 +169,7 @@ struct TodayView: View {
                 if !item.medication.strength.isEmpty { Text(item.medication.strength) }
                 Text(loc("Amount: \(item.amount.formatted())"))
                     .foregroundStyle(.secondary)
-                status(item)
+                StatusLabel(item: item)
             }
             .accessibilityElement(children: .combine)
 
@@ -166,25 +191,6 @@ struct TodayView: View {
             .controlSize(.large)
         }
         .padding(.vertical, 4)
-    }
-
-    private func status(_ item: DoseItem) -> some View {
-        let (text, icon, color): (String, String, Color) =
-            switch item.status {
-            case .upcoming: (loc("Upcoming"), "clock", .secondary)
-            case .due: (loc("Due now"), "bell.badge.fill", .primary)
-            case .missed: (loc("Missed"), "exclamationmark.circle.fill", .red)
-            case .logged(.skipped): (loc("Skipped"), "forward.circle.fill", .secondary)
-            case .logged(.taken): (takenText(item), "checkmark.circle.fill", .brand)
-            }
-        return Label(text, systemImage: icon).foregroundStyle(color)
-    }
-
-    private func takenText(_ item: DoseItem) -> String {
-        let at = item.medication.logs?
-            .filter { $0.keyText == item.key.description }
-            .map(\.actedAt).max()
-        return at.map { loc("Taken at \($0.timeText)") } ?? loc("Taken")
     }
 
     private func asNeededRow(_ medication: Medication) -> some View {

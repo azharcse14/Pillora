@@ -1,3 +1,4 @@
+import DesignSystem
 import Persistence
 import Reminders
 import SwiftData
@@ -8,6 +9,7 @@ struct MedicationsView: View {
     @Query(sort: \Medication.name) private var medications: [Medication]
     @State private var editor: EditorTarget?
     @State private var archiving: Medication?
+    @State private var refilling: Medication?
     @State private var failed = false
 
     var body: some View {
@@ -30,7 +32,7 @@ struct MedicationsView: View {
                     Button {
                         edit(medication)
                     } label: {
-                        row(medication, detail: medication.scheduleSummary)
+                        row(medication, detail: medication.scheduleSummary, stock: medication.stockLeftText)
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .contentShape(.rect)
                     }
@@ -38,6 +40,16 @@ struct MedicationsView: View {
                     .swipeActions(allowsFullSwipe: false) {
                         Button(loc("Archive"), systemImage: "archivebox") { archiving = medication }
                             .tint(.orange)
+                        if medication.stockCount != nil {
+                            Button(loc("Refill"), systemImage: "shippingbox") { refilling = medication }
+                                .tint(.brand)
+                        }
+                    }
+                    .contextMenu {
+                        if medication.stockCount != nil {
+                            Button(loc("Refill"), systemImage: "shippingbox") { refilling = medication }
+                        }
+                        Button(loc("Archive"), systemImage: "archivebox") { archiving = medication }
                     }
                 }
 
@@ -63,6 +75,7 @@ struct MedicationsView: View {
             }
         }
         .sheet(item: $editor) { MedicationEditor(target: $0) }
+        .sheet(item: $refilling) { RefillSheet(medication: $0) }
         .alert(
             loc("Archive this medicine?"),
             isPresented: Binding(get: { archiving != nil }, set: { if !$0 { archiving = nil } }),
@@ -78,11 +91,22 @@ struct MedicationsView: View {
         .saveErrorAlert($failed)
     }
 
-    private func row(_ medication: Medication, detail: String?) -> some View {
+    private func row(_ medication: Medication, detail: String?, stock: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(medication.name).font(.headline)
             if !medication.strength.isEmpty { Text(medication.strength) }
             if let detail { Text(detail).foregroundStyle(.secondary) }
+            if let stock {
+                if medication.isLowOnStock {
+                    Label {
+                        Text(verbatim: "\(stock) · \(loc("Running low"))")
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                    }
+                } else {
+                    Text(stock).foregroundStyle(.secondary)
+                }
+            }
         }
         .accessibilityElement(children: .combine)
     }

@@ -13,6 +13,10 @@ struct MedicationEditor: View {
     @State private var draft: MedicationDraft
     /// As-needed toggle off korle ager schedule ferot pabar jonno alada rakha.
     @State private var asNeeded: Bool
+    /// Toggle off korleo lekha thake, tai draft.stock theke alada.
+    @State private var tracksStock: Bool
+    @State private var countText: String
+    @State private var thresholdText: String
     @State private var timeEdit: TimeEdit?
     @State private var confirmDiscard = false
     @State private var saving = false
@@ -25,11 +29,19 @@ struct MedicationEditor: View {
         draft.schedule = draft.schedule ?? .standard
         _draft = State(initialValue: draft)
         _asNeeded = State(initialValue: target.draft.schedule == nil)
+        _tracksStock = State(initialValue: target.draft.stock != nil)
+        _countText = State(initialValue: fieldText(target.draft.stock?.count ?? 30))
+        _thresholdText = State(initialValue: fieldText(target.draft.stock?.threshold ?? 5))
     }
 
     private var result: MedicationDraft {
         var result = draft
         if asNeeded { result.schedule = nil }
+        // Porte na parle NaN, tate `.invalidStock` hoy ar Save bondho thake.
+        result.stock =
+            tracksStock
+            ? StockDraft(count: parseNumber(countText) ?? .nan, threshold: parseNumber(thresholdText) ?? .nan)
+            : nil
         return result
     }
 
@@ -54,6 +66,8 @@ struct MedicationEditor: View {
                     timesSection
                     datesSection
                 }
+
+                stockSection
 
                 Section(loc("Notes")) {
                     TextField(loc("Notes"), text: $draft.notes, axis: .vertical)
@@ -110,7 +124,33 @@ struct MedicationEditor: View {
         if problems.contains(.invalidRule) { reasons.append(loc("Choose at least one day.")) }
         if problems.contains(.invalidAmount) { reasons.append(loc("The amount must be more than zero.")) }
         if problems.contains(.endsBeforeStart) { reasons.append(loc("The end date is before the start date.")) }
+        if problems.contains(.invalidStock) { reasons.append(loc("Enter the stock numbers, zero or more.")) }
         return reasons
+    }
+
+    private var stockSection: some View {
+        Section {
+            Toggle(loc("Track stock"), isOn: $tracksStock)
+            if tracksStock {
+                numberField(loc("How many are left"), text: $countText)
+                numberField(loc("Alert me at"), text: $thresholdText)
+            }
+        } footer: {
+            if tracksStock { Text(loc("You are warned when this many or fewer are left.")) }
+        }
+    }
+
+    /// Label upore rakha, jate boro text size-e-o kata na pore.
+    private func numberField(_ title: String, text: Binding<String>) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            TextField(title, text: text)
+                .keyboardType(.decimalPad)
+                .frame(minHeight: 44)
+        }
     }
 
     // MARK: Section
@@ -255,7 +295,7 @@ struct MedicationEditor: View {
         Task {
             do {
                 if let medication {
-                    try await service.update(medication, with: draft)
+                    try await service.update(medication, with: draft, original: original)
                 } else {
                     try await service.add(draft)
                 }

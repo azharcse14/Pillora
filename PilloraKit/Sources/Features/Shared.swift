@@ -1,3 +1,4 @@
+import DesignSystem
 import Domain
 import Foundation
 import Persistence
@@ -87,6 +88,55 @@ extension ScheduleDraft {
     static var standard: ScheduleDraft {
         ScheduleDraft(
             times: [TimeOfDay(hour: 8, minute: 0)!], startDay: LocalDay(.now, calendar: .doses()))
+    }
+}
+
+/// Number field-er jonno. Locale-er decimal separator lage, ar puro lekha porte na parle nil.
+private var plainNumber: NumberFormatter {
+    let formatter = NumberFormatter()
+    formatter.locale = .autoupdatingCurrent
+    formatter.numberStyle = .decimal
+    // Grouping thakle "1,5"-er moto lekha bhul shonkha hoye jete pare.
+    formatter.usesGroupingSeparator = false
+    return formatter
+}
+
+func parseNumber(_ text: String) -> Double? {
+    plainNumber.number(from: text.trimmingCharacters(in: .whitespaces))?.doubleValue
+}
+
+func fieldText(_ number: Double) -> String {
+    plainNumber.string(from: number as NSNumber) ?? ""
+}
+
+extension Medication {
+    /// Stock gona na hole nil. Rinattok hishab user-ke dekhano hoy na.
+    var stockLeftText: String? {
+        stockCount.map { loc("\(max(0, $0).formatted()) left") }
+    }
+}
+
+extension DoseItem {
+    var log: DoseLog? {
+        medication.logs?.filter { $0.keyText == key.description }.max { $0.actedAt < $1.actedAt }
+    }
+}
+
+/// Status shob shomoy icon ar lekha diye, shudhu rong diye na.
+struct StatusLabel: View {
+    let item: DoseItem
+
+    var body: some View {
+        let (text, icon, color): (String, String, Color) =
+            switch item.status {
+            case .upcoming: (loc("Upcoming"), "clock", .secondary)
+            case .due: (loc("Due now"), "bell.badge.fill", .primary)
+            case .missed: (loc("Missed"), "exclamationmark.circle.fill", .red)
+            case .logged(.skipped): (loc("Skipped"), "forward.circle.fill", .secondary)
+            case .logged(.taken):
+                (item.log.map { loc("Taken at \($0.actedAt.timeText)") } ?? loc("Taken"), "checkmark.circle.fill", .brand)
+            }
+        Label(text, systemImage: icon).foregroundStyle(color)
     }
 }
 

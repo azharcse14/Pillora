@@ -1231,6 +1231,298 @@
           }
         }
       }
+    },
+    "%@ left": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@টি বাকি"
+          }
+        }
+      }
+    },
+    "Running low": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ফুরিয়ে আসছে"
+          }
+        }
+      }
+    },
+    "Refill": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "রিফিল"
+          }
+        }
+      }
+    },
+    "Refill %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ রিফিল করুন"
+          }
+        }
+      }
+    },
+    "Number added": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "কতগুলো যোগ করলেন"
+          }
+        }
+      }
+    },
+    "Add": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "যোগ করুন"
+          }
+        }
+      }
+    },
+    "Enter the stock numbers, zero or more.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "মজুদের সংখ্যা লিখুন, শূন্য বা তার বেশি।"
+          }
+        }
+      }
+    },
+    "Track stock": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "মজুদের হিসাব রাখুন"
+          }
+        }
+      }
+    },
+    "How many are left": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "কতগুলো বাকি আছে"
+          }
+        }
+      }
+    },
+    "Alert me at": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "কতটিতে সতর্ক করব"
+          }
+        }
+      }
+    },
+    "You are warned when this many or fewer are left.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "এই সংখ্যক বা তার কম বাকি থাকলে আপনাকে সতর্ক করা হবে।"
+          }
+        }
+      }
+    },
+    "Export history": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ইতিহাস রপ্তানি করুন"
+          }
+        }
+      }
+    },
+    "Medicine": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ওষুধ"
+          }
+        }
+      }
+    },
+    "All medicines": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "সব ওষুধ"
+          }
+        }
+      }
+    },
+    "%@ (archived)": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (আর্কাইভ করা)"
+          }
+        }
+      }
+    },
+    "Previous month": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "আগের মাস"
+          }
+        }
+      }
+    },
+    "Next month": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "পরের মাস"
+          }
+        }
+      }
+    },
+    "All taken": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "সব খেয়েছেন"
+          }
+        }
+      }
+    },
+    "Some skipped or missed": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "কিছু বাদ বা মিস হয়েছে"
+          }
+        }
+      }
+    },
+    "None taken": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "কোনোটি খাননি"
+          }
+        }
+      }
+    },
+    "Adherence for the month": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "এই মাসে ওষুধ খাওয়ার হার"
+          }
+        }
+      }
+    },
+    "Taken count": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "খেয়েছেন"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taken"
+          }
+        }
+      }
+    },
+    "No doses yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "এখনো কোনো ডোজ নেই"
+          }
+        }
+      }
+    },
+    "No doses on this day": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "এই দিনে কোনো ডোজ নেই"
+          }
+        }
+      }
+    },
+    "Record as taken": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "খেয়েছিলাম"
+          }
+        }
+      }
+    },
+    "Record as skipped": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "বাদ দিয়েছিলাম"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

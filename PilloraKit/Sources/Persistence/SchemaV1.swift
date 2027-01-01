@@ -22,6 +22,8 @@ public enum SchemaV1: VersionedSchema {
         public var archivedAt: Date?
         /// nil mane stock gona hoy na. Hishab-er cheye beshi khele rinattok hote pare.
         public var stockCount: Double?
+        /// User shesh kobe gune boshiyeche. Tar ager dose pore likhle stock kome na.
+        public var stockCountedAt: Date?
         /// Stock eto-te namle refill alert.
         public var refillThreshold: Double = 0
         @Relationship(deleteRule: .cascade, inverse: \ScheduleVersion.medication)

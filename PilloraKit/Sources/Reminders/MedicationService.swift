@@ -49,20 +49,28 @@ public final class MedicationService {
             notes: draft.notes, createdAt: now())
         try await commit {
             context.insert(medication)
-            apply(draft.stock, to: medication)
+            apply(draft.stock, to: medication, at: now())
             if let schedule = draft.schedule { try start(schedule, for: medication, at: now()) }
         }
         return medication
     }
 
-    public func update(_ medication: Medication, with draft: MedicationDraft) async throws {
+    /// `original` = form jokhon khola hoy. Form khola thakte notification theke dose log hole
+    /// stock kome; user stock na bodlale sei notun count-i thakbe.
+    public func update(
+        _ medication: Medication, with draft: MedicationDraft, original: MedicationDraft? = nil
+    ) async throws {
         try validate(draft)
         try await commit {
             medication.name = trimmed(draft.name)
             medication.strength = trimmed(draft.strength)
             medication.form = draft.form
             medication.notes = draft.notes
-            apply(draft.stock, to: medication)
+            if let original, let stock = draft.stock, stock.count == original.stock?.count {
+                medication.refillThreshold = stock.threshold
+            } else {
+                apply(draft.stock, to: medication, at: now())
+            }
             let current = medication.currentSchedule
             // Shudhu naam bodlale notun version lage na.
             guard try current.map({ ScheduleDraft(try $0.domain()) }) != draft.schedule else { return }
@@ -266,13 +274,16 @@ public final class MedicationService {
         context.insert(try ScheduleVersion(schedule, medication: medication))
     }
 
-    private func apply(_ stock: StockDraft?, to medication: Medication) {
+    private func apply(_ stock: StockDraft?, to medication: Medication, at date: Date) {
+        medication.stockCountedAt = stock == nil ? nil : date
         medication.stockCount = stock?.count
         medication.refillThreshold = stock?.threshold ?? 0
     }
 
     private func deductStock(for log: DoseLog) {
-        guard log.status == .taken, let stock = log.medication?.stockCount else { return }
+        guard log.status == .taken, let stock = log.medication?.stockCount,
+            log.actedAt >= log.medication?.stockCountedAt ?? .distantPast
+        else { return }
         log.medication?.stockCount = stock - log.amount
         log.stockDeducted = log.amount
     }

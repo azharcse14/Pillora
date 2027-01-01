@@ -260,4 +260,32 @@ struct MedicationServiceTests {
         try await service.log([key(m, 8)], as: .taken, at: when)
         #expect(try logs().first?.actedAt == when)
     }
+
+    @Test func editingKeepsStockTakenMeanwhile() async throws {
+        let m = try await service.add(stocked(10))
+        let original = try MedicationDraft(m)
+        try await service.handle(.taken, keys: [key(m, 8)])
+        var edited = original
+        edited.name = "Ace"
+        edited.stock?.threshold = 3
+        try await service.update(m, with: edited, original: original)
+        #expect(m.stockCount == 9)
+        #expect(m.refillThreshold == 3)
+        edited.stock?.count = 50
+        try await service.update(m, with: edited, original: original)
+        #expect(m.stockCount == 50)
+        edited.stock = nil
+        try await service.update(m, with: edited, original: original)
+        #expect(m.stockCount == nil)
+    }
+
+    @Test func lateLogFromBeforeCountingLeavesStock() async throws {
+        let m = try await service.add(draft())
+        clock.now = try date("2026-06-11T09:00:00+06:00")
+        try await service.update(m, with: stocked(10))
+        try await service.log([key(m, 8)], as: .taken, at: try date("2026-06-10T08:00:00+06:00"))
+        #expect(m.stockCount == 10)
+        try await service.undo(key(m, 8))
+        #expect(m.stockCount == 10)
+    }
 }

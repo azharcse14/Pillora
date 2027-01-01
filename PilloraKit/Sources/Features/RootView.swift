@@ -10,12 +10,7 @@ public struct RootView: View {
         TabView {
             Tab(loc("Today"), systemImage: "checklist") { TodayView() }
             Tab(loc("Medications"), systemImage: "pills") { MedicationsView() }
-            Tab(loc("History"), systemImage: "calendar") {
-                NavigationStack {
-                    ContentUnavailableView(loc("No history yet"), systemImage: "calendar")
-                        .navigationTitle(loc("History"))
-                }
-            }
+            Tab(loc("History"), systemImage: "calendar") { HistoryView() }
             Tab(loc("Settings"), systemImage: "gearshape") { SettingsView() }
         }
         .tint(.brand)
