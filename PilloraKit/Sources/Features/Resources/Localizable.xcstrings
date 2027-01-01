@@ -1578,6 +1578,105 @@
           }
         }
       }
+    },
+    "Import from Health": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Health থেকে আনুন"
+          }
+        }
+      }
+    },
+    "Health does not share dose times, so you set them here. If Health also reminds you, turn that off to avoid two reminders.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Health ডোজের সময় জানায় না, তাই সময় এখানে দিন। Health অ্যাপও মনে করিয়ে দিলে সেটি বন্ধ করুন, নইলে দুবার রিমাইন্ডার আসবে।"
+          }
+        }
+      }
+    },
+    "Could not read from Health": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Health থেকে পড়া যায়নি"
+          }
+        }
+      }
+    },
+    "Close this and try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "এটি বন্ধ করে আবার চেষ্টা করুন।"
+          }
+        }
+      }
+    },
+    "No medicines to import": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "আনার মতো কোনো ওষুধ নেই"
+          }
+        }
+      }
+    },
+    "Add medicines in the Health app, then choose which ones to share with Pillora.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Health অ্যাপে ওষুধ যোগ করুন, তারপর কোনগুলো Pillora-কে দেখাবেন তা বেছে দিন।"
+          }
+        }
+      }
+    },
+    "Close": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "বন্ধ করুন"
+          }
+        }
+      }
+    },
+    "Added": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "যোগ করা আছে"
+          }
+        }
+      }
+    },
+    "You already have a medicine with this name": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "এই নামে একটি ওষুধ আগেই আছে"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

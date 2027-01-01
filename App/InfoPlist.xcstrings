@@ -34,6 +34,23 @@
           }
         }
       }
+    },
+    "NSHealthShareUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pillora reads the medicines you choose, so you do not have to type them again. Nothing leaves your iPhone."
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "আপনার বেছে দেওয়া ওষুধগুলো Pillora পড়ে, যাতে আবার লিখতে না হয়। কোনো তথ্য আপনার আইফোনের বাইরে যায় না।"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

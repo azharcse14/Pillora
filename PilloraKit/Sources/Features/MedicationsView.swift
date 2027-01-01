@@ -10,6 +10,7 @@ struct MedicationsView: View {
     @State private var editor: EditorTarget?
     @State private var archiving: Medication?
     @State private var refilling: Medication?
+    @State private var importing = false
     @State private var failed = false
 
     var body: some View {
@@ -24,6 +25,8 @@ struct MedicationsView: View {
                     } actions: {
                         Button(loc("Add medicine")) { editor = .new }
                             .buttonStyle(.borderedProminent)
+                            .controlSize(.large)
+                        Button(loc("Import from Health")) { importing = true }
                             .controlSize(.large)
                     }
                 }
@@ -71,10 +74,12 @@ struct MedicationsView: View {
             }
             .navigationTitle(loc("Medications"))
             .toolbar {
+                Button(loc("Import from Health"), systemImage: "square.and.arrow.down") { importing = true }
                 Button(loc("Add medicine"), systemImage: "plus") { editor = .new }
             }
         }
         .sheet(item: $editor) { MedicationEditor(target: $0) }
+        .sheet(isPresented: $importing) { HealthImport() }
         .sheet(item: $refilling) { RefillSheet(medication: $0) }
         .alert(
             loc("Archive this medicine?"),

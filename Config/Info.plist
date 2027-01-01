@@ -8,6 +8,8 @@
 	</array>
 	<key>NSAlarmKitUsageDescription</key>
 	<string>Pillora rings an alarm for the medicines you mark as critical.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Pillora reads the medicines you choose, so you do not have to type them again. Nothing leaves your iPhone.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>

@@ -200,6 +200,17 @@ struct MedicationServiceTests {
         #expect(!client.requests.isEmpty)
     }
 
+    /// Edit korar por identifier harale ek-i oshudh Health theke abar ana jeto.
+    @Test func healthIDSurvivesEditing() async throws {
+        var draft = MedicationDraft(name: "Napa", schedule: nil)
+        draft.healthID = Data([1, 2])
+        let m = try await service.add(draft)
+        var edited = try MedicationDraft(m)
+        edited.name = "Napa Extra"
+        try await service.update(m, with: edited)
+        #expect(m.healthID == Data([1, 2]))
+    }
+
     @Test func asNeededHasNoReminder() async throws {
         let m = try await service.add(MedicationDraft(name: "Antacid", schedule: nil))
         try await service.logAsNeeded(m)

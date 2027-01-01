@@ -66,7 +66,7 @@ Pillora/
 
 ## 4. Data model
 
-**Medication**: `id`, `name`, `form`, `strength` (jemon "500 mg"), `notes`, `isCritical`, `createdAt`, `archivedAt?`, `stockCount?`, `stockCountedAt?`, `refillThreshold`
+**Medication**: `id`, `name`, `form`, `strength` (jemon "500 mg"), `notes`, `isCritical`, `createdAt`, `archivedAt?`, `healthID?`, `stockCount?`, `stockCountedAt?`, `refillThreshold`
 
 **ScheduleVersion**: `medication`, `rule`, `times`, `amount`, `startDay`, `endDay?`, `activeFrom`, `activeUntil?`
 - `rule`: `daily` | `weekdays(Set)` | `everyNDays(n)` | `cycle(on, off)`
@@ -128,6 +128,9 @@ Shudhu user-er "alarm-o bajbe" mark kora oshudh-e, ar notification-er **shathe**
 ### Widget ar Siri
 Widget ar alarm-er "Taken" `LiveActivityIntent`, tai app-er process-e chole: database-e ek jon-i likhe ar reminder shathe shathe update hoy. Lock screen widget-e oshudher naam nei. Siri diye porer dose jana ar ekhonkar dose log kora jay, duitai phone unlock thakle; log korar age nishchit kore.
 
+### Apple Health
+User je oshudh gulo bache shudhu segulo pora hoy, Health-e kichu lekha hoy na. Health dose-er shomoy dey na, tai form-e shomoy faka thake ar user na dile Save hoy na. `healthID` diye chena jay kon oshudh age ana hoyeche. Permission na dile-o Health faka talika dey, tai duitar jonno ek-i lekha.
+
 ## 6. Screen
 
 | Tab | Kaj |
@@ -169,7 +172,7 @@ Notification center-er protocol thakbe, karon test-e fake lagbe. Onno kono proto
 | 1. Core (MVP) | Domain, Persistence, reminder engine, Today, Medications, Onboarding | Section 8-er real device checklist pass |
 | 2. History | History, adherence, stock o refill alert, export | Schedule edit-er por purono history thik thake |
 | 3. Platform | Widget, Siri/App Intents, AlarmKit | Widget theke Taken dile app o reminder duitai update hoy |
-| 4. Health | HealthKit theke oshudh import | Import kora oshudh-e reminder ashe, duibar import korle duplicate hoy na |
+| 4. Health | HealthKit theke oshudh import | Import kore shomoy dile reminder ashe, duibar import korle duplicate hoy na |
 
 Phase 1-er bhitor order: `Domain` + test, tarpor `Persistence`, `Reminders`, shesh-e UI. Shobcheye jhukir jinish age.
 

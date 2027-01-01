@@ -22,6 +22,8 @@ public enum SchemaV1: VersionedSchema {
         /// Notification-er shathe alarm-o bajbe.
         public var isCritical: Bool = false
         public var archivedAt: Date?
+        /// Apple Health theke ana hole tar identifier, jate duibar import na hoy.
+        public var healthID: Data?
         /// nil mane stock gona hoy na. Hishab-er cheye beshi khele rinattok hote pare.
         public var stockCount: Double?
         /// User shesh kobe gune boshiyeche. Tar ager dose pore likhle stock kome na.

@@ -49,6 +49,8 @@ public struct MedicationDraft: Hashable, Sendable {
     public var notes: String
     /// Notification-er shathe alarm-o
     public var isCritical = false
+    /// Shudhu Apple Health theke ana notun oshudh-e
+    public var healthID: Data?
     /// nil mane as-needed
     public var schedule: ScheduleDraft?
     /// nil mane stock gona hobe na

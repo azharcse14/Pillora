@@ -55,6 +55,7 @@ public final class MedicationService {
             name: trimmed(draft.name), strength: trimmed(draft.strength), form: draft.form,
             notes: draft.notes, createdAt: now())
         medication.isCritical = draft.isCritical
+        medication.healthID = draft.healthID
         try await commit {
             context.insert(medication)
             apply(draft.stock, to: medication, at: now())
