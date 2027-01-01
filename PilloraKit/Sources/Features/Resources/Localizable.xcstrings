@@ -88,6 +88,28 @@
           }
         }
       }
+    },
+    "Your data could not be opened": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "আপনার তথ্য খোলা যায়নি"
+          }
+        }
+      }
+    },
+    "Restart your phone and open Pillora again. Do not delete the app, or your data will be lost.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ফোন রিস্টার্ট করে আবার Pillora খুলুন। অ্যাপ মুছবেন না, মুছলে আপনার তথ্য হারিয়ে যাবে।"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

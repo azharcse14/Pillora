@@ -19,7 +19,7 @@ iOS medicine reminder app. Swift 6, SwiftUI, SwiftData. Backend nei, third-party
 | Bishoy | Shiddhanto | Karon |
 |---|---|---|
 | Minimum OS | iOS 26 | AlarmKit ar HealthKit Medications API 26 theke; purono OS-er fallback code lagbe na |
-| Storage | SwiftData, App Group container-e | Widget pore eki database porte parbe, migration lagbe na |
+| Storage | SwiftData, app-er nijer container | App Group-e paid account lagbe. Widget-er age (ba prothom release-er age) database App Group-e sorate hobe |
 | UI pattern | View `@Query` diye pore, shob write `MedicationService` diye jay | Read-er jonno repository layer shudhu boilerplate. Write ek jaygay, karon protiti write-er por reminder replan korte hoy |
 | Modularity | Ekta local package, 5-ta target | Dependency-r dik compiler enforce kore |
 | Concurrency | Swift 6 language mode, service `@MainActor` | Data chhoto; background actor lagbe jodi profiling-e dhora pore |
@@ -49,7 +49,8 @@ graph TD
 ```text
 Pillora/
 ├── Pillora.xcodeproj
-├── App/                    # @main, app delegate, dependency wiring, entitlements
+├── App/                    # @main, dependency wiring
+├── Config/Info.plist       # background refresh
 ├── PilloraKit/
 │   ├── Package.swift
 │   ├── Sources/{Domain,Persistence,Reminders,DesignSystem,Features}/
@@ -60,21 +61,21 @@ Pillora/
 
 ## 4. Data model
 
-**Medication**: `id`, `name`, `form`, `strength`, `unit`, `colorTag`, `notes`, `createdAt`, `archivedAt?`, `stockCount?`, `refillThreshold?`
+**Medication**: `id`, `name`, `form`, `strength` (jemon "500 mg"), `notes`, `createdAt`, `archivedAt?`. Stock phase 2-te jog hobe
 
-**Schedule**: `id`, `medication`, `rule`, `times: [hour, minute]`, `doseAmount`, `anchorDay`, `activeFrom`, `activeUntil?`
+**ScheduleVersion**: `medication`, `rule`, `times`, `amount`, `startDay`, `endDay?`, `activeFrom`, `activeUntil?`
 - `rule`: `daily` | `weekdays(Set)` | `everyNDays(n)` | `cycle(on, off)`
 - As-needed oshudh-er kono Schedule thake na.
 
-**DoseLog**: `id`, `medication`, `occurrenceKey?`, `scheduledDay?`, `scheduledTime?`, `status: taken | skipped`, `actedAt`, `amount`, ar naam/strength-er snapshot
+**DoseLog**: `medication`, `key?`, `status: taken | skipped`, `actedAt`, `amount`, ar naam/strength-er snapshot
 
 Niyom:
 1. **Occurrence store hoy na.** Schedule theke hishab hoy. Store korle schedule edit-er por purono row poriskar korar jhamela thake.
-2. **Missed store hoy na.** Shomoy par, log nei, mane missed.
+2. **Missed store hoy na.** Shomoyer por 2 ghonta "due", tarpor log na thakle missed.
 3. **Schedule edit mane notun version.** Puronotar `activeUntil = now`, notun row `activeFrom = now`. Tai edit korle purono history bodlay na.
-4. **`occurrenceKey` = schedule id + local din + shomoy.** Notification ar app duita thekei Taken chaple ekta-i log hoy.
+4. **Dose key = medication id + local din + shomoy.** Schedule id thakle, dose age kheye pore schedule edit korle app abar oi dose khete bolto. Notification ar app duita thekei Taken chaple ekta-i log hoy.
 5. **Medication delete na, archive.** User "shob data muche felo" chaile asholei muche jabe.
-6. **CloudKit-compatible schema prothom din theke:** `.unique` na, property-te default ba optional, relationship optional. Uniqueness `MedicationService` dekhe; sync ashar por duplicate `occurrenceKey` read-er shomoy merge hobe.
+6. **CloudKit-compatible schema prothom din theke:** `.unique` na, property-te default ba optional, relationship optional. Uniqueness `MedicationService` dekhe; sync ashar por duplicate key read-er shomoy merge hobe.
 
 ## 5. Reminder engine
 
@@ -90,8 +91,8 @@ iOS app proti 64-ta pending local notification request rakhe ([Apple DTS](https:
 
 - Eki minute-er shob oshudh **ekta** notification-e group hobe.
 - Shobcheye kacher reminder age, mot budget 60. Dine 4-ta alada shomoy hole proy 15 din cover hoy; follow-up on thakle kom.
-- Snooze-er jonno 3-ta slot faka.
-- Shesh slot-e ekta "Pillora kholo, noile reminder bondho hoye jabe" notification, plan-er shesh reminder-er age.
+- Snooze kokhono bad pore na: 3-tar beshi hole reminder-er budget kome.
+- Shesh slot-e ekta "Pillora kholo, noile reminder bondho hoye jabe" notification, plan-er shesh reminder-er ek din age.
 
 Repeating trigger bebohar korbo na: ete ajker dose age kheye felleo reminder ashe, ar `everyNDays` / `cycle` prokash kora jay na.
 
@@ -106,7 +107,7 @@ App launch o foreground, protiti write, notification action, time zone ba ghorir
 ### Notification
 - Action: **Taken**, **Skip**, **Snooze 10 min**.
 - Follow-up: 15 min-e response na thakle ar ekbar (setting-e bondho kora jay, budget-e dhora hoy).
-- Time Sensitive level, jate Focus-e atke na jay.
+- Time Sensitive level, jate Focus-e atke na jay. Entitlement (paid account) na thakle iOS eta shadharon notification hishebe dekhay.
 - Lock screen-e oshudher naam default-e **lukano**: "Oshudh khawar shomoy hoyeche".
 - Permission na dile Today screen-e sthayi warning o Settings-er link.
 - Database-er file protection `completeUntilFirstUserAuthentication`. Er cheye kora hole phone lock thaka obosthay "Taken" save hobe na.
@@ -173,5 +174,3 @@ Phase 1-er bhitor order: `Domain` + test, tarpor `Persistence`, `Reminders`, she
 - Bundle ID: `com.azharcse14.pillora`
 - Minimum iOS 26, shudhu iPhone, portrait
 - Baki: paid Apple Developer account (Time Sensitive, App Group, iCloud o release-er jonno)
-
-`Persistence` ar `Reminders` target phase 1-e code-er shathe jog hobe, age theke khali target nei.

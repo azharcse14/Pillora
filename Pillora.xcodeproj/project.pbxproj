@@ -4,6 +4,8 @@
 	classes = {};
 	objectVersion = 77;
 	objects = {
+		A10000000000000000000015 /* Persistence in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000014 /* Persistence */; };
+		A10000000000000000000017 /* Reminders in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000016 /* Reminders */; };
 		A1000000000000000000000C /* Features in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000000B /* Features */; };
 		A10000000000000000000005 /* Pillora.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Pillora.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000013 /* PilloraKit */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = PilloraKit; sourceTree = "<group>"; };
@@ -19,7 +21,7 @@
 		A10000000000000000000008 = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
-			files = (A1000000000000000000000C);
+			files = (A10000000000000000000015, A1000000000000000000000C);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A10000000000000000000009 = {
@@ -36,7 +38,7 @@
 			dependencies = ();
 			fileSystemSynchronizedGroups = (A10000000000000000000004);
 			name = Pillora;
-			packageProductDependencies = (A1000000000000000000000B);
+			packageProductDependencies = (A10000000000000000000014, A1000000000000000000000B);
 			productName = Pillora;
 			productReference = A10000000000000000000005;
 			productType = "com.apple.product-type.application";
@@ -97,6 +99,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Pillora;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.medical";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -116,6 +119,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Pillora;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.medical";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -142,6 +146,8 @@
 			defaultConfigurationName = Release;
 		};
 		A1000000000000000000000A /* PilloraKit */ = {isa = XCLocalSwiftPackageReference; relativePath = PilloraKit; };
+		A10000000000000000000014 /* Persistence */ = {isa = XCSwiftPackageProductDependency; productName = Persistence; };
+		A10000000000000000000016 /* Reminders */ = {isa = XCSwiftPackageProductDependency; productName = Reminders; };
 		A1000000000000000000000B /* Features */ = {isa = XCSwiftPackageProductDependency; productName = Features; };
 	};
 	rootObject = A10000000000000000000001;
