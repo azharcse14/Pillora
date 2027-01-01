@@ -2,34 +2,26 @@ import DesignSystem
 import SwiftUI
 
 public struct RootView: View {
+    @AppStorage("onboarding.done") private var onboardingDone = false
+
     public init() {}
 
     public var body: some View {
         TabView {
-            tab("Today", icon: "checklist", empty: "No doses today")
-            tab("Medications", icon: "pills", empty: "No medications yet")
-            tab("History", icon: "calendar", empty: "No history yet")
-            tab("Settings", icon: "gearshape", empty: "No settings yet")
+            Tab(loc("Today"), systemImage: "checklist") { TodayView() }
+            Tab(loc("Medications"), systemImage: "pills") { MedicationsView() }
+            Tab(loc("History"), systemImage: "calendar") {
+                NavigationStack {
+                    ContentUnavailableView(loc("No history yet"), systemImage: "calendar")
+                        .navigationTitle(loc("History"))
+                }
+            }
+            Tab(loc("Settings"), systemImage: "gearshape") { SettingsView() }
         }
         .tint(.brand)
-    }
-
-    private func tab(
-        _ title: LocalizedStringKey, icon: String, empty: LocalizedStringKey
-    ) -> some TabContent<Never> {
-        Tab {
-            NavigationStack {
-                ContentUnavailableView {
-                    Label { Text(empty, bundle: .module) } icon: { Image(systemName: icon) }
-                }
-                .navigationTitle(Text(title, bundle: .module))
-            }
-        } label: {
-            Label { Text(title, bundle: .module) } icon: { Image(systemName: icon) }
+        .fullScreenCover(isPresented: Binding(get: { !onboardingDone }, set: { onboardingDone = !$0 })) {
+            OnboardingView { onboardingDone = true }
+                .tint(.brand)
         }
     }
-}
-
-#Preview {
-    RootView()
 }

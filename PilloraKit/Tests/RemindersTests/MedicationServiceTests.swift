@@ -31,7 +31,14 @@ final class FakeClient: NotificationClient {
 
 @MainActor
 struct MedicationServiceTests {
-    final class Clock { var now = try! Date("2026-06-10T07:00:00+06:00", strategy: .iso8601) }
+    /// Ashol ghorir moto protibar porle ektu egoy.
+    final class Clock {
+        var now = try! Date("2026-06-10T07:00:00+06:00", strategy: .iso8601)
+        func read() -> Date {
+            now += 0.001
+            return now
+        }
+    }
 
     let clock = Clock()
     let client = FakeClient()
@@ -45,7 +52,7 @@ struct MedicationServiceTests {
         context = ModelContext(try Store.container(inMemory: true))
         defaults = UserDefaults(suiteName: UUID().uuidString)!
         service = MedicationService(
-            context: context, client: client, defaults: defaults, now: { [clock] in clock.now },
+            context: context, client: client, defaults: defaults, now: { [clock] in clock.read() },
             calendar: { [calendar] in calendar })
     }
 
@@ -95,7 +102,8 @@ struct MedicationServiceTests {
 
     @Test func loggingClearsDeliveredNotification() async throws {
         let m = try await service.add(draft())
-        client.shown = [("a", [key(m, 8)]), ("b", [key(m, 8), DoseKey(medicationID: UUID(), day: today, time: t(8))])]
+        let other = try await service.add(draft("Ace"))
+        client.shown = [("a", [key(m, 8)]), ("b", [key(m, 8), key(other, 8)])]
         try await service.log([key(m, 8)], as: .skipped)
         #expect(client.shown.map(\.id) == ["b"])
     }
@@ -131,6 +139,7 @@ struct MedicationServiceTests {
         let m = try await service.add(draft())
         try await service.archive(m)
         #expect(client.requests.isEmpty)
+        #expect(m.currentSchedule == nil)
         clock.now += 60
         try await service.restore(m)
         #expect(client.sorted.first?.keys == [key(m, 8)])
@@ -183,7 +192,9 @@ struct MedicationServiceTests {
     @Test func deleteEverythingClearsAll() async throws {
         let m = try await service.add(draft())
         try await service.log([key(m, 8)], as: .taken)
+        client.shown = [("old", [key(m, 20)])]
         try await service.deleteEverything()
+        #expect(client.shown.isEmpty)
         #expect(client.requests.isEmpty)
         #expect(try logs().isEmpty)
     }

@@ -49,7 +49,7 @@ public final class MedicationService {
             notes: draft.notes, createdAt: now())
         try await commit {
             context.insert(medication)
-            if let schedule = draft.schedule { try start(schedule, for: medication) }
+            if let schedule = draft.schedule { try start(schedule, for: medication, at: now()) }
         }
         return medication
     }
@@ -64,15 +64,18 @@ public final class MedicationService {
             let current = medication.currentSchedule
             // Shudhu naam bodlale notun version lage na.
             guard try current.map({ ScheduleDraft(try $0.domain()) }) != draft.schedule else { return }
-            current?.activeUntil = now()
-            if let schedule = draft.schedule { try start(schedule, for: medication) }
+            let date = now()
+            current?.activeUntil = date
+            if let schedule = draft.schedule { try start(schedule, for: medication, at: date) }
         }
     }
 
     public func archive(_ medication: Medication) async throws {
+        // Ek-i muhurt duijaygay: `restore` ei duita mile kina dekhe schedule chine.
+        let date = now()
         try await commit {
-            medication.currentSchedule?.activeUntil = now()
-            medication.archivedAt = now()
+            medication.currentSchedule?.activeUntil = date
+            medication.archivedAt = date
         }
     }
 
@@ -80,7 +83,7 @@ public final class MedicationService {
         try await commit {
             // Archive-er muhurte je version bondho hoyechilo shudhu setai abar chalu.
             if let last = medication.latestSchedule, last.activeUntil == medication.archivedAt {
-                try start(ScheduleDraft(try last.domain()), for: medication)
+                try start(ScheduleDraft(try last.domain()), for: medication, at: now())
             }
             medication.archivedAt = nil
         }
@@ -206,7 +209,10 @@ public final class MedicationService {
         // mucha hoy na: iOS pore muche, tai notun-tao muche jete pare. `add` nijei replace kore.
         client.removePending(ids: pending.map(\.id).filter { !wantedIDs.contains($0) })
         client.removeDelivered(
-            ids: delivered.filter { !$0.keys.isEmpty && logged.isSuperset(of: $0.keys) }.map(\.id))
+            ids: delivered.filter { item in
+                !item.keys.isEmpty
+                    && item.keys.allSatisfy { logged.contains($0) || !active.contains($0.medicationID) }
+            }.map(\.id))
         for request in wanted where !pendingSet.contains(request) { try await client.add(request) }
         if foundCorrupt { throw CorruptScheduleError() }
     }
@@ -235,10 +241,10 @@ public final class MedicationService {
         await refresh()
     }
 
-    private func start(_ draft: ScheduleDraft, for medication: Medication) throws {
+    private func start(_ draft: ScheduleDraft, for medication: Medication, at date: Date) throws {
         let schedule = DoseSchedule(
             medicationID: medication.id, rule: draft.rule, times: draft.times, amount: draft.amount,
-            startDay: draft.startDay, endDay: draft.endDay, activeFrom: now())
+            startDay: draft.startDay, endDay: draft.endDay, activeFrom: date)
         context.insert(try ScheduleVersion(schedule, medication: medication))
     }
 
