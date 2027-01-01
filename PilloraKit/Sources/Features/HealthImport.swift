@@ -52,7 +52,11 @@ struct HealthImport: View {
     @ViewBuilder private func row(_ item: HKUserAnnotatedMedication) -> some View {
         let draft = MedicationDraft(item)
         if medications.contains(where: { $0.matches(item.medication.identifier) }) {
-            LabeledContent(draft.name) { Label(loc("Added"), systemImage: "checkmark") }
+            HStack {
+                Text(draft.name).frame(maxWidth: .infinity, alignment: .leading)
+                Label(loc("Added"), systemImage: "checkmark").foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .combine)
         } else {
             Button {
                 editor = EditorTarget(draft: draft)
