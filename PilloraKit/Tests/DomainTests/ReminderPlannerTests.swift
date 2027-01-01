@@ -121,4 +121,18 @@ struct ReminderPlannerTests {
         #expect(refill("2026-06-10T09:00:00+06:00") == at("2026-06-10T10:00:00+06:00"))
         #expect(refill("2026-06-10T10:00:00+06:00") == at("2026-06-11T10:00:00+06:00"))
     }
+
+    @Test func alarmsAreFewNearestAndKeepRingingOnes() {
+        let id = UUID()
+        let s = schedule(id: id, times: [time(6), time(8)])
+        let result = ReminderPlanner.alarms(schedules: [s], logged: [], now: now, calendar: dhaka)
+        #expect(result.upcoming.count == ReminderPlanner.alarmLimit)
+        #expect(result.upcoming.first?.keys == [key(id, 8)])
+        #expect(result.ringing.map(\.keys) == [[key(id, 6)]])
+
+        let taken = ReminderPlanner.alarms(
+            schedules: [s], logged: [key(id, 6), key(id, 8)], now: now, calendar: dhaka)
+        #expect(taken.ringing.isEmpty)
+        #expect(taken.upcoming.first?.date == at("2026-06-11T06:00:00+06:00"))
+    }
 }

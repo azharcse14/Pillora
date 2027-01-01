@@ -17,4 +17,3 @@ jobs:
           -project Pillora.xcodeproj
           -scheme Pillora
           -destination 'platform=iOS Simulator,name=iPhone 17'
-          CODE_SIGNING_ALLOWED=NO

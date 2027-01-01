@@ -17,23 +17,30 @@ public final class MedicationService {
     }
 
     public private(set) var authorization: ReminderAuthorization = .notDetermined
+    public private(set) var alarmAuthorization: AlarmAuthorization = .notDetermined
     /// Reminder boshate na parle true. UI-te dekhate hobe, chup kora jabe na.
     public private(set) var reminderSyncFailed = false
 
     @ObservationIgnored private let context: ModelContext
     @ObservationIgnored private let client: any NotificationClient
+    @ObservationIgnored private let alarms: any AlarmClient
+    /// Widget-ke janate.
+    @ObservationIgnored private let didRefresh: () -> Void
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let calendar: () -> Calendar
     @ObservationIgnored private var lastRefresh: Task<Void, Never>?
 
     public init(
-        context: ModelContext, client: any NotificationClient, defaults: UserDefaults = .standard,
+        context: ModelContext, client: any NotificationClient, alarms: any AlarmClient,
+        defaults: UserDefaults = .standard, didRefresh: @escaping () -> Void = {},
         now: @escaping () -> Date = { .now }, calendar: @escaping () -> Calendar = { .doses() }
     ) {
         defaults.register(defaults: [ReminderDefaults.showNames: false, ReminderDefaults.followUps: true])
         self.context = context
         self.client = client
+        self.alarms = alarms
+        self.didRefresh = didRefresh
         self.defaults = defaults
         self.now = now
         self.calendar = calendar
@@ -47,6 +54,7 @@ public final class MedicationService {
         let medication = Medication(
             name: trimmed(draft.name), strength: trimmed(draft.strength), form: draft.form,
             notes: draft.notes, createdAt: now())
+        medication.isCritical = draft.isCritical
         try await commit {
             context.insert(medication)
             apply(draft.stock, to: medication, at: now())
@@ -66,6 +74,7 @@ public final class MedicationService {
             medication.strength = trimmed(draft.strength)
             medication.form = draft.form
             medication.notes = draft.notes
+            medication.isCritical = draft.isCritical
             if let original, let stock = draft.stock, stock.count == original.stock?.count {
                 medication.refillThreshold = stock.threshold
             } else {
@@ -180,19 +189,29 @@ public final class MedicationService {
         await refresh()
     }
 
+    public func requestAlarmAuthorization() async {
+        try? await alarms.requestAuthorization()
+        await refresh()
+    }
+
     /// Ek shomoy ekta-i cholbe, noile purono plan notun plan-er upor likhe dite pare.
     public func refresh() async {
         let previous = lastRefresh
         let task = Task {
             await previous?.value
             authorization = await client.authorization()
+            alarmAuthorization = alarms.authorization()
+            // Alarm notification-er upor nirbhor kore na: ektar permission na thakleo onno-ta cholbe.
+            var failed = false
+            do { try await syncAlarms() } catch { failed = true }
             do {
                 // Permission na thakle UI `authorization` dekhe warning dey.
                 if authorization == .allowed { try await sync() }
-                reminderSyncFailed = false
             } catch {
-                reminderSyncFailed = true
+                failed = true
             }
+            reminderSyncFailed = failed
+            didRefresh()
         }
         lastRefresh = task
         await task.value
@@ -204,17 +223,9 @@ public final class MedicationService {
 
         // Ekhan theke `add` porjonto kono await nei, tai plan ar database mile.
         let medications = try context.fetch(FetchDescriptor<Medication>())
-        var schedules: [DoseSchedule] = []
-        var foundCorrupt = false
-        for version in medications.filter({ $0.archivedAt == nil }).flatMap({ $0.schedules ?? [] }) {
-            do { schedules.append(try version.domain()) } catch { foundCorrupt = true }
-        }
+        let (schedules, foundCorrupt) = activeSchedules(of: medications)
         let lowStock = medications.filter(\.isLowOnStock).map(\.name).sorted()
-        // Reminder shudhu gotokal theke shamner din dekhe, tai purono log lage na.
-        let cutoff = now().addingTimeInterval(-7 * 86_400)
-        let logged = Set(
-            try context.fetch(FetchDescriptor<DoseLog>(predicate: #Predicate { $0.actedAt > cutoff }))
-                .compactMap(\.key))
+        let logged = try recentlyLogged()
         let active = Set(medications.filter { $0.archivedAt == nil }.map(\.id))
         let snoozes = pending.filter { $0.kind == .snooze }.map { request in
             Snooze(date: request.date, keys: request.keys.filter { active.contains($0.medicationID) })
@@ -238,6 +249,43 @@ public final class MedicationService {
             }.map(\.id))
         for request in wanted where !pendingSet.contains(request) { try await client.add(request) }
         if foundCorrupt { throw CorruptScheduleError() }
+    }
+
+    private func syncAlarms() async throws {
+        guard alarmAuthorization == .allowed else { return }
+        let medications = try context.fetch(FetchDescriptor<Medication>()).filter(\.isCritical)
+        let plan = ReminderPlanner.alarms(
+            schedules: activeSchedules(of: medications).schedules, logged: try recentlyLogged(), now: now(),
+            calendar: calendar())
+        let names = try names()
+        func request(_ item: PlannedNotification) -> AlarmRequest {
+            let text = ReminderText.make(
+                for: item, names: names, lowStock: [], showNames: defaults.bool(forKey: ReminderDefaults.showNames))
+            let showNames = defaults.bool(forKey: ReminderDefaults.showNames)
+            return AlarmRequest(date: item.date, keys: item.keys, title: showNames ? text.body : text.title)
+        }
+        let wanted = plan.upcoming.map(request)
+        let keep = Set((wanted + plan.ringing.map(request)).map(\.id))
+        let scheduled = Set(try alarms.scheduled())
+        for id in scheduled.subtracting(keep) { try alarms.cancel(id) }
+        for request in wanted where !scheduled.contains(request.id) { try await alarms.schedule(request) }
+    }
+
+    private func activeSchedules(of medications: [Medication]) -> (schedules: [DoseSchedule], foundCorrupt: Bool) {
+        var schedules: [DoseSchedule] = []
+        var foundCorrupt = false
+        for version in medications.filter({ $0.archivedAt == nil }).flatMap({ $0.schedules ?? [] }) {
+            do { schedules.append(try version.domain()) } catch { foundCorrupt = true }
+        }
+        return (schedules, foundCorrupt)
+    }
+
+    /// Reminder shudhu gotokal theke shamner din dekhe, tai purono log lage na.
+    private func recentlyLogged() throws -> Set<DoseKey> {
+        let cutoff = now().addingTimeInterval(-7 * 86_400)
+        return Set(
+            try context.fetch(FetchDescriptor<DoseLog>(predicate: #Predicate { $0.actedAt > cutoff }))
+                .compactMap(\.key))
     }
 
     private func request(

@@ -19,6 +19,8 @@ public enum SchemaV1: VersionedSchema {
         public var formRaw: String = MedicationForm.tablet.rawValue
         public var notes: String = ""
         public var createdAt: Date = Date.distantPast
+        /// Notification-er shathe alarm-o bajbe.
+        public var isCritical: Bool = false
         public var archivedAt: Date?
         /// nil mane stock gona hoy na. Hishab-er cheye beshi khele rinattok hote pare.
         public var stockCount: Double?

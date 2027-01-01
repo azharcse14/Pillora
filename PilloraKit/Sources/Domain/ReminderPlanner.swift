@@ -40,6 +40,30 @@ public enum ReminderPlanner {
     public static let followUpDelay: TimeInterval = 15 * 60
     public static let snoozeDelay: TimeInterval = 10 * 60
 
+    /// AlarmKit-er shima Apple janay na, ar ghono alarm miss howar report ache. Tai olpo koyekta-i.
+    /// Alarm notification-er bodole na, shathe: eta fail korleo reminder thake.
+    static let alarmLimit = 16
+
+    /// `upcoming` boshate hobe. `ringing` ekhon bajte pare, dose log na howa porjonto bondho kora jabe na.
+    public static func alarms(
+        schedules: [DoseSchedule], logged: Set<DoseKey>, now: Date, calendar: Calendar
+    ) -> (upcoming: [PlannedNotification], ringing: [PlannedNotification]) {
+        var all: [PlannedNotification] = []
+        let firstDay = LocalDay(now, calendar: calendar).adding(days: -1)
+        let ringingSince = now.addingTimeInterval(-DoseStatus.dueWindow)
+        for offset in 0...horizonDays where all.filter({ $0.date > now }).count < alarmLimit {
+            let open = schedules
+                .flatMap { $0.occurrences(on: firstDay.adding(days: offset), calendar: calendar) }
+                .filter { !logged.contains($0.key) && $0.date > ringingSince }
+            for (date, group) in Dictionary(grouping: open, by: \.date) {
+                let keys = Set(group.map(\.key)).sorted { $0.description < $1.description }
+                all.append(.init(kind: .reminder, date: date, keys: keys))
+            }
+        }
+        all.sort { $0.date < $1.date }
+        return (Array(all.filter { $0.date > now }.prefix(alarmLimit)), all.filter { $0.date <= now })
+    }
+
     public static func plan(
         schedules: [DoseSchedule], logged: Set<DoseKey>, snoozes: [Snooze] = [],
         followUps: Bool, refillNeeded: Bool = false, now: Date, calendar: Calendar

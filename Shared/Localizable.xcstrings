@@ -1,0 +1,341 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Mark dose as taken": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ডোজ খেয়েছি বলে চিহ্নিত করুন"
+          }
+        }
+      }
+    },
+    "Doses": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ডোজ"
+          }
+        }
+      }
+    },
+    "Taken": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "খেয়েছি"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "থামান"
+          }
+        }
+      }
+    },
+    "Next dose": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "পরের ডোজ"
+          }
+        }
+      }
+    },
+    "Tells you which medicine is next today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "আজ এরপর কোন ওষুধ খেতে হবে তা জানায়।"
+          }
+        }
+      }
+    },
+    "No more doses today. You missed %lld.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "আজ আর কোনো ডোজ নেই। %lldটি মিস হয়েছে।"
+          }
+        }
+      }
+    },
+    "No more doses today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "আজ আর কোনো ডোজ নেই।"
+          }
+        }
+      }
+    },
+    "%@ is due now, since %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ এখন খাওয়ার সময়, %2$@ থেকে।"
+          }
+        }
+      }
+    },
+    "%@ at %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@-এ।"
+          }
+        }
+      }
+    },
+    "Mark due doses as taken": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "এখনকার ডোজ খেয়েছি বলে চিহ্নিত করুন"
+          }
+        }
+      }
+    },
+    "Marks every dose that is due now as taken, after you confirm.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "আপনি নিশ্চিত করলে এখনকার সব ডোজ খেয়েছেন বলে লেখে।"
+          }
+        }
+      }
+    },
+    "No dose is due right now.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "এখন কোনো ডোজ খাওয়ার সময় নয়।"
+          }
+        }
+      }
+    },
+    "Did you take %@?": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "আপনি কি %@ খেয়েছেন?"
+          }
+        }
+      }
+    },
+    "Done. %@ marked as taken.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "হয়ে গেছে। %@ খেয়েছেন বলে লেখা হলো।"
+          }
+        }
+      }
+    },
+    "Mark as taken": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "খেয়েছি"
+          }
+        }
+      }
+    },
+    "See what is due and mark it as taken.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "কোন ওষুধ খাওয়ার সময় তা দেখুন এবং খেয়েছেন বলে চিহ্নিত করুন।"
+          }
+        }
+      }
+    },
+    "Open Pillora to start": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "শুরু করতে Pillora খুলুন"
+          }
+        }
+      }
+    },
+    "Mark %@ as taken": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ খেয়েছি বলে চিহ্নিত করুন"
+          }
+        }
+      }
+    },
+    "Due since %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ থেকে বাকি"
+          }
+        }
+      }
+    },
+    "No more doses today": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "আজ আর ডোজ নেই"
+          }
+        }
+      }
+    },
+    "All done for today": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "আজকের সব ডোজ শেষ"
+          }
+        }
+      }
+    },
+    "No doses today": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "আজ কোনো ডোজ নেই"
+          }
+        }
+      }
+    },
+    "%lld doses": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dose"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld doses"
+                }
+              }
+            }
+          }
+        },
+        "bn": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lldটি ডোজ"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lldটি ডোজ"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld missed today": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld missed today"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld missed today"
+                }
+              }
+            }
+          }
+        },
+        "bn": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "আজ %lldটি মিস"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "আজ %lldটি মিস"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

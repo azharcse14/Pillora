@@ -6,6 +6,8 @@
 	<array>
 		<string>com.azharcse14.pillora.refresh</string>
 	</array>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Pillora rings an alarm for the medicines you mark as critical.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>

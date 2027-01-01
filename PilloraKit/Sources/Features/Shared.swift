@@ -122,6 +122,22 @@ extension DoseItem {
     }
 }
 
+struct AlarmDeniedWarning: View {
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Label {
+            Text(loc("Alarms are off. Allow them in Settings, or only the normal reminder will come."))
+        } icon: {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+        }
+        Button(loc("Open settings")) {
+            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+        }
+        .frame(minHeight: 44)
+    }
+}
+
 /// Status shob shomoy icon ar lekha diye, shudhu rong diye na.
 struct StatusLabel: View {
     let item: DoseItem

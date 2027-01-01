@@ -1523,6 +1523,61 @@
           }
         }
       }
+    },
+    "Ring an alarm too": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "অ্যালার্মও বাজান"
+          }
+        }
+      }
+    },
+    "For medicines you must not miss. The alarm sounds even in Silent mode or a Focus.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "যে ওষুধ বাদ দেওয়া চলবে না তার জন্য। সাইলেন্ট মোড বা ফোকাস চালু থাকলেও অ্যালার্ম বাজে।"
+          }
+        }
+      }
+    },
+    "Alarms are off. Allow them in Settings, or only the normal reminder will come.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "অ্যালার্মের অনুমতি নেই। সেটিংসে অনুমতি দিন, নইলে শুধু সাধারণ রিমাইন্ডার আসবে।"
+          }
+        }
+      }
+    },
+    "Open settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "সেটিংস খুলুন"
+          }
+        }
+      }
+    },
+    "Alarm on": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "অ্যালার্ম চালু"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

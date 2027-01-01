@@ -65,6 +65,7 @@ struct MedicationEditor: View {
                     ruleSection
                     timesSection
                     datesSection
+                    alarmSection
                 }
 
                 stockSection
@@ -126,6 +127,18 @@ struct MedicationEditor: View {
         if problems.contains(.endsBeforeStart) { reasons.append(loc("The end date is before the start date.")) }
         if problems.contains(.invalidStock) { reasons.append(loc("Enter the stock numbers, zero or more.")) }
         return reasons
+    }
+
+    private var alarmSection: some View {
+        Section {
+            Toggle(loc("Ring an alarm too"), isOn: $draft.isCritical)
+                .onChange(of: draft.isCritical) { _, on in
+                    if on { Task { await service.requestAlarmAuthorization() } }
+                }
+            if draft.isCritical && service.alarmAuthorization == .denied { AlarmDeniedWarning() }
+        } footer: {
+            Text(loc("For medicines you must not miss. The alarm sounds even in Silent mode or a Focus."))
+        }
     }
 
     private var stockSection: some View {

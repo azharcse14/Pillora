@@ -47,6 +47,8 @@ public struct MedicationDraft: Hashable, Sendable {
     public var strength: String
     public var form: MedicationForm
     public var notes: String
+    /// Notification-er shathe alarm-o
+    public var isCritical = false
     /// nil mane as-needed
     public var schedule: ScheduleDraft?
     /// nil mane stock gona hobe na
@@ -72,6 +74,7 @@ public struct MedicationDraft: Hashable, Sendable {
             stock: medication.stockCount.map {
                 StockDraft(count: max(0, $0), threshold: medication.refillThreshold)
             })
+        isCritical = medication.isCritical
     }
 
     public var problems: Set<Problem> {

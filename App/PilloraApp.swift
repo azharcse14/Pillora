@@ -1,9 +1,11 @@
+import AppIntents
 import BackgroundTasks
 import Features
 import Persistence
 import Reminders
 import SwiftData
 import SwiftUI
+import WidgetKit
 
 @main
 struct PilloraApp: App {
@@ -63,7 +65,13 @@ private final class Core {
 
     init() throws {
         container = try Store.container()
-        service = MedicationService(context: container.mainContext, client: SystemNotificationClient())
+        service = MedicationService(
+            context: container.mainContext, client: SystemNotificationClient(), alarms: SystemAlarmClient(),
+            didRefresh: { WidgetCenter.shared.reloadAllTimelines() })
         notifications = NotificationHandler(service: service)
+        // Widget, alarm ar Siri background-e app chalu kore, tai ekhanei register.
+        let (container, service) = (container, service)
+        AppDependencyManager.shared.add(dependency: container)
+        AppDependencyManager.shared.add(dependency: service)
     }
 }

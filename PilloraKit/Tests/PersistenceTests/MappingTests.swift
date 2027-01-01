@@ -6,7 +6,7 @@ import Testing
 
 @MainActor
 struct MappingTests {
-    private let context = ModelContext(try! Store.container(inMemory: true))
+    private let context = ModelContext(try! Store.inMemoryContainer())
 
     private func medication() -> Medication {
         let medication = Medication(name: "Napa", strength: "500 mg", form: .tablet, notes: "", createdAt: .now)
@@ -37,17 +37,23 @@ struct MappingTests {
 
     @Test func storeReopensFromDisk() throws {
         let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).store")
-        func open() throws -> ModelContainer {
-            try ModelContainer(
-                for: Schema(versionedSchema: SchemaV1.self),
-                configurations: ModelConfiguration(url: url, cloudKitDatabase: .none))
-        }
         do {
-            let context = ModelContext(try open())
+            let context = ModelContext(try Store.open(url, allowsSave: true))
             context.insert(Medication(name: "Napa", strength: "", form: .drops, notes: "", createdAt: .now))
             try context.save()
         }
-        let loaded = try ModelContext(try open()).fetch(FetchDescriptor<Medication>())
+        // App Group-e sorar por-o shob thake, widget-er read-only bhabeo pora jay.
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let moved = folder.appending(path: "Pillora.store")
+        // Majhpothe thame gele: `-wal` age-i soreche, mul file ekhono purono jaygay.
+        if FileManager.default.fileExists(atPath: url.path + "-wal") {
+            try FileManager.default.moveItem(atPath: url.path + "-wal", toPath: moved.path + "-wal")
+        }
+        try Store.move(from: url, to: moved)
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+        try Store.move(from: url, to: moved)
+        let loaded = try ModelContext(try Store.open(moved, allowsSave: false)).fetch(FetchDescriptor<Medication>())
         #expect(loaded.map(\.name) == ["Napa"])
         #expect(loaded.first?.form == .drops)
     }

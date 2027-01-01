@@ -17,6 +17,23 @@
           }
         }
       }
+    },
+    "NSAlarmKitUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pillora rings an alarm for the medicines you mark as critical."
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "যে ওষুধগুলো খুব জরুরি বলে চিহ্নিত করবেন, Pillora সেগুলোর জন্য অ্যালার্ম বাজাবে।"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

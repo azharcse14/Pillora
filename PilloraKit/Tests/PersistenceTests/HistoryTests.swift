@@ -6,7 +6,7 @@ import Testing
 
 @MainActor
 struct HistoryTests {
-    private let context = ModelContext(try! Store.container(inMemory: true))
+    private let context = ModelContext(try! Store.inMemoryContainer())
     private let calendar = Calendar.doses(in: .gmt)
 
     private func at(_ iso: String) -> Date { try! Date(iso, strategy: .iso8601) }
@@ -98,11 +98,28 @@ struct HistoryTests {
             return m
         }
         try context.save()
+        // Database theke load-er shomoy machine-er upor nirbhor kore, tai age load kore shudhu hishab mapa.
+        _ = all.flatMap { $0.logs ?? [] }.map(\.actedAt)
         let clock = ContinuousClock()
         let elapsed = clock.measure {
             _ = DoseItem.items(
                 from: day(330), through: day(360), medications: all, now: at("2027-06-01T00:00:00Z"), calendar: calendar)
         }
         #expect(elapsed < .seconds(2))
+    }
+
+    @Test func widgetTimelineChangesWhenDosesDo() throws {
+        let m = medication()
+        try version(m, hours: [8, 20], from: "2026-06-01T00:00:00Z")
+        try context.save()
+        let result = try DaySummary.timeline(context: context, now: at("2026-06-02T07:00:00Z"), calendar: calendar)
+        #expect(result.entries.map(\.date) == [
+            "2026-06-02T07:00:00Z", "2026-06-02T08:00:00Z", "2026-06-02T10:00:00Z", "2026-06-02T20:00:00Z",
+            "2026-06-02T22:00:00Z",
+        ].map(at))
+        #expect(result.nextDay == at("2026-06-03T00:00:00Z"))
+        #expect(result.entries.map { $0.summary.open.count } == [2, 2, 1, 1, 0])
+        #expect(result.entries.map { $0.summary.missed } == [0, 0, 1, 1, 2])
+        #expect(result.entries[1].summary.open.first?.isDue == true)
     }
 }

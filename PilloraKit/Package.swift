@@ -7,6 +7,8 @@ let package = Package(
     platforms: [.iOS(.v26)],
     products: [
         .library(name: "Features", targets: ["Features"]),
+        .library(name: "DesignSystem", targets: ["DesignSystem"]),
+        .library(name: "Domain", targets: ["Domain"]),
         .library(name: "Persistence", targets: ["Persistence"]),
         .library(name: "Reminders", targets: ["Reminders"]),
     ],

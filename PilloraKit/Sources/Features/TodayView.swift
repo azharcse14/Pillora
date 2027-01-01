@@ -121,6 +121,11 @@ struct TodayView: View {
                 .frame(minHeight: 44)
             }
         }
+        if service.alarmAuthorization == .denied,
+            medications.contains(where: { $0.isCritical && $0.archivedAt == nil && $0.currentSchedule != nil })
+        {
+            Section { AlarmDeniedWarning() }
+        }
         if service.reminderSyncFailed {
             Section {
                 warning(loc("Some reminders could not be set. Check your medicines and open Pillora again."))

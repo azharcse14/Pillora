@@ -96,6 +96,9 @@ struct MedicationsView: View {
             Text(medication.name).font(.headline)
             if !medication.strength.isEmpty { Text(medication.strength) }
             if let detail { Text(detail).foregroundStyle(.secondary) }
+            if detail != nil, medication.isCritical, medication.currentSchedule != nil {
+                Label(loc("Alarm on"), systemImage: "alarm").foregroundStyle(.secondary)
+            }
             if let stock {
                 if medication.isLowOnStock {
                     Label {

@@ -30,6 +30,23 @@ final class FakeClient: NotificationClient {
 }
 
 @MainActor
+final class FakeAlarms: AlarmClient {
+    var status = AlarmAuthorization.allowed
+    var requests: [UUID: AlarmRequest] = [:]
+    var error: (any Error)?
+
+    func authorization() -> AlarmAuthorization { status }
+    func requestAuthorization() async throws { status = .allowed }
+    func scheduled() throws -> [UUID] { Array(requests.keys) }
+    func schedule(_ request: AlarmRequest) async throws {
+        if let error { throw error }
+        requests[request.id] = request
+    }
+    func cancel(_ id: UUID) throws { requests[id] = nil }
+    var sorted: [AlarmRequest] { requests.values.sorted { $0.date < $1.date } }
+}
+
+@MainActor
 struct MedicationServiceTests {
     /// Ashol ghorir moto protibar porle ektu egoy.
     final class Clock {
@@ -42,6 +59,7 @@ struct MedicationServiceTests {
 
     let clock = Clock()
     let client = FakeClient()
+    let alarms = FakeAlarms()
     let context: ModelContext
     let service: MedicationService
     let defaults: UserDefaults
@@ -49,10 +67,10 @@ struct MedicationServiceTests {
     let today = LocalDay("2026-06-10")!
 
     init() throws {
-        context = ModelContext(try Store.container(inMemory: true))
+        context = ModelContext(try Store.inMemoryContainer())
         defaults = UserDefaults(suiteName: UUID().uuidString)!
         service = MedicationService(
-            context: context, client: client, defaults: defaults, now: { [clock] in clock.read() },
+            context: context, client: client, alarms: alarms, defaults: defaults, now: { [clock] in clock.read() },
             calendar: { [calendar] in calendar })
     }
 
@@ -287,5 +305,50 @@ struct MedicationServiceTests {
         #expect(m.stockCount == 10)
         try await service.undo(key(m, 8))
         #expect(m.stockCount == 10)
+    }
+
+    private func critical() -> MedicationDraft {
+        var draft = draft()
+        draft.isCritical = true
+        return draft
+    }
+
+    @Test func onlyCriticalMedicineGetsAlarmAlongsideReminder() async throws {
+        let normal = try await service.add(draft("Ace"))
+        #expect(alarms.requests.isEmpty)
+        let m = try await service.add(critical())
+        #expect(alarms.sorted.first?.keys == [key(m, 8)])
+        #expect(alarms.sorted.first?.title.contains("Napa") == false)
+        #expect(Set(client.sorted.first?.keys ?? []) == [key(m, 8), key(normal, 8)])
+    }
+
+    @Test func ringingAlarmStopsOnlyWhenTaken() async throws {
+        let m = try await service.add(critical())
+        clock.now = try date("2026-06-10T08:01:00+06:00")
+        await service.refresh()
+        #expect(alarms.sorted.first?.keys == [key(m, 8)])
+        try await service.log([key(m, 8)], as: .taken)
+        #expect(!alarms.requests.values.contains { $0.keys == [key(m, 8)] })
+        #expect(!alarms.requests.isEmpty)
+    }
+
+    @Test func refreshKeepsSameAlarms() async throws {
+        try await service.add(critical())
+        let before = Set(alarms.requests.keys)
+        await service.refresh()
+        #expect(Set(alarms.requests.keys) == before)
+    }
+
+    @Test func alarmFailureDoesNotStopReminders() async throws {
+        alarms.error = CocoaError(.featureUnsupported)
+        try await service.add(critical())
+        #expect(service.reminderSyncFailed)
+        #expect(!client.requests.isEmpty)
+    }
+
+    @Test func alarmWorksWithoutNotificationPermission() async throws {
+        client.status = .denied
+        try await service.add(critical())
+        #expect(!alarms.requests.isEmpty)
     }
 }
